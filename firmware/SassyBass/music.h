@@ -79,10 +79,17 @@ String songFind(const String &want) {
   std::vector<String> all; songList(all);
   if (all.empty()) return "";
   if (want.length() == 0) return all[esp_random() % all.size()];
-  String w = want; w.toLowerCase();
+  auto norm = [](String s) {
+    s.toLowerCase();
+    String o; for (char c : s) o += isalnum((unsigned char)c) ? c : ' ';
+    while (o.indexOf("  ") >= 0) o.replace("  ", " ");
+    o.trim(); return o;
+  };
+  String w = norm(want);
+  if (w == "random" || w == "any" || w == "anything" || w == "a song" || w == "something") return all[esp_random() % all.size()];
   int bestScore = 0; String best;
   for (auto &f : all) {
-    String t = songTitle(f); t.toLowerCase();
+    String t = norm(songTitle(f));
     if (t == w) return f;
     int score = t.indexOf(w) >= 0 ? 1000 : 0;
     // count matching words
@@ -91,6 +98,7 @@ String songFind(const String &want) {
       int sp = w.indexOf(' ', start); if (sp < 0) sp = w.length();
       String word = w.substring(start, sp);
       if (word.length() > 2 && t.indexOf(word) >= 0) score += 10 + word.length();
+      else if (word.length() > 4 && t.indexOf(word.substring(0, 4)) >= 0) score += 4;   // "rivers" ~ "river"
       start = sp + 1;
     }
     if (score > bestScore) { bestScore = score; best = f; }
@@ -99,10 +107,34 @@ String songFind(const String &want) {
 }
 
 // ---------------------------------------------------------------- decoder task
+// 24 kHz mono 16-bit WAV (the recorded welcome message): straight into the playback buffer
+static void wavTask(File &f) {
+  f.seek(44);
+  int16_t buf[1024];
+  float env = 0;
+  while (!songStopReq) {
+    int n = f.read((uint8_t *)buf, sizeof buf);
+    if (n <= 0) break;
+    long sum = 0; for (int i = 0; i < n / 2; i++) sum += abs(buf[i]);
+    env = env * 0.7f + (n ? (float)sum / (n / 2) : 0) * 0.3f;
+    songLevel = constrain((int)(env / 80), 0, 100);
+    size_t sent = 0;
+    while (sent < (size_t)n && !songStopReq) sent += xStreamBufferSend(playBuf, (uint8_t *)buf + sent, n - sent, pdMS_TO_TICKS(200));
+  }
+}
+
 static void songTask(void *arg) {
   String *pathp = (String *)arg;
   String path = *pathp; delete pathp;
   File f = SD_MMC.open(path);
+  if (f && path.endsWith(".wav")) {
+    wavTask(f);
+    f.close();
+    if (songStopReq) flushRequested = true;
+    songDecoding = false;
+    vTaskDelete(NULL);
+    return;
+  }
   HMP3Decoder dec = MP3InitDecoder();
   const int INBUF = 8192;
   uint8_t *in = (uint8_t *)heap_caps_malloc(INBUF, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -189,6 +221,18 @@ static void songTask(void *arg) {
   vTaskDelete(NULL);
 }
 
+bool songStartPath(const String &path, const String &label) {
+  if (!sdOk || songDecoding) return false;
+  if (!SD_MMC.exists(path)) { Log.printf("[song] %s not found\n", path.c_str()); return false; }
+  songNow = label;
+  songStopReq = false;
+  songDecoding = true;
+  songPlaying = true;
+  replyComplete = true;
+  xTaskCreatePinnedToCore(songTask, "song", 8192, new String(path), 3, NULL, 0);
+  return true;
+}
+
 bool songStart(const String &file) {
   if (!sdOk || songDecoding) return false;
   String path = String(MUSIC_DIR) + "/" + file;
@@ -231,6 +275,8 @@ void musicStateJson(JsonObject o) {
   o["freeMB"] = (uint32_t)((SD_MMC.totalBytes() - SD_MMC.usedBytes()) >> 20);
   o["totalMB"] = (uint32_t)(SD_MMC.totalBytes() >> 20);
   o["playing"] = songPlaying ? songNow : String("");
+  o["dance"] = personasDoc["music"]["dance"] | true;
+  o["mouth"] = personasDoc["music"]["mouth"] | true;
   JsonArray a = o["songs"].to<JsonArray>();
   File dir = SD_MMC.open(MUSIC_DIR);
   if (dir) {
@@ -305,6 +351,13 @@ void musicRegisterWeb(WebServer &web) {
     web.send(200, "text/plain", "ok");
   });
   web.on("/api/music/stop", HTTP_POST, [&web] { songStop(); web.send(200, "text/plain", "ok"); });
+  web.on("/api/music/opts", HTTP_POST, [&web] {
+    PDoc in; deserializeJson(in, web.arg("plain"));
+    JsonObject mo = personasDoc["music"].to<JsonObject>();
+    mo["dance"] = in["dance"] | true; mo["mouth"] = in["mouth"] | true;
+    if (!savePersonas()) { web.send(507, "text/plain", "storage full"); return; }
+    web.send(200, "text/plain", "ok");
+  });
 }
 
 // Gemini tools (only declared when an SD card with songs is present)
@@ -318,4 +371,94 @@ String musicListForAi() {
   String s = "songs available: ";
   for (size_t i = 0; i < all.size() && i < 40; i++) { if (i) s += "; "; s += songTitle(all[i]); }
   return s;
+}
+
+
+// ---------------------------------------------------------------------------
+//  Welcome message for a gift fish. Recorded once by Billy himself (Gemini voice,
+//  current persona) to /welcome.wav on the SD card, then played the next time
+//  he's powered on - before Wi-Fi setup, so it can explain how to set him up.
+// ---------------------------------------------------------------------------
+#define WELCOME_WAV "/welcome.wav"
+File welcomeRec;                        // open while recording
+volatile bool welcomeRecording = false;
+String welcomeScriptPending;
+uint32_t welcomeRecBytes = 0;
+
+static void wavHeader(File &f, uint32_t dataBytes) {
+  uint8_t h[44] = {'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,1,0,1,0,
+                   0,0,0,0, 0,0,0,0, 2,0,16,0,'d','a','t','a',0,0,0,0};
+  auto le32 = [&](int at, uint32_t v) { h[at] = v; h[at + 1] = v >> 8; h[at + 2] = v >> 16; h[at + 3] = v >> 24; };
+  le32(4, 36 + dataBytes); le32(24, API_OUT_RATE); le32(28, API_OUT_RATE * 2); le32(40, dataBytes);
+  f.seek(0); f.write(h, 44);
+}
+
+bool welcomeRecStart() {
+  if (!sdOk) return false;
+  SD_MMC.remove("/welcome.tmp");
+  welcomeRec = SD_MMC.open("/welcome.tmp", FILE_WRITE);
+  if (!welcomeRec) return false;
+  wavHeader(welcomeRec, 0);
+  welcomeRecBytes = 0;
+  welcomeRecording = true;
+  Log.println("[welcome] recording...");
+  return true;
+}
+void welcomeRecWrite(const uint8_t *d, size_t n) {
+  if (welcomeRecording && welcomeRec) { welcomeRec.write(d, n); welcomeRecBytes += n; }
+}
+void welcomeRecFinish(bool keep) {
+  if (!welcomeRecording) return;
+  welcomeRecording = false;
+  if (welcomeRec) { wavHeader(welcomeRec, welcomeRecBytes & ~1u); welcomeRec.close(); }
+  if (keep && welcomeRecBytes > API_OUT_RATE) {   // at least half a second
+    SD_MMC.remove(WELCOME_WAV);
+    SD_MMC.rename("/welcome.tmp", WELCOME_WAV);
+    Log.printf("[welcome] saved %u s of audio\n", (unsigned)(welcomeRecBytes / (API_OUT_RATE * 2)));
+  } else { SD_MMC.remove("/welcome.tmp"); Log.println("[welcome] recording discarded"); }
+}
+
+bool welcomeArmed() { Preferences p; p.begin("billy", true); bool a = p.getBool("welcome", false); p.end(); return a; }
+void welcomeArm(bool on) { Preferences p; p.begin("billy", false); p.putBool("welcome", on); p.end(); }
+
+void welcomeStateJson(JsonObject o) {
+  o["have"] = sdOk && SD_MMC.exists(WELCOME_WAV);
+  o["armed"] = welcomeArmed();
+  o["script"] = personasDoc["welcome"]["script"] | "";
+  o["recording"] = (bool)welcomeRecording || welcomeScriptPending.length() > 0;
+}
+
+void wifiForget();      // main sketch: clear Wi-Fi so the next boot opens the setup page
+
+void welcomeRegisterWeb(WebServer &web) {
+  web.on("/api/welcome/record", HTTP_POST, [&web] {
+    PDoc in; deserializeJson(in, web.arg("plain"));
+    String script = in["script"] | ""; script.trim();
+    if (!sdOk) { web.send(400, "text/plain", "needs an SD card"); return; }
+    if (script.length() < 5) { web.send(400, "text/plain", "write the message first"); return; }
+    if (billyChatting() || songPlaying) { web.send(409, "text/plain", "Billy is busy - try again in a moment"); return; }
+    personasDoc["welcome"]["script"] = script;
+    savePersonas();
+    welcomeScriptPending = script;
+    web.send(200, "text/plain", "ok");
+  });
+  web.on("/api/welcome/play", HTTP_POST, [&web] {
+    if (billyChatting()) { web.send(409, "text/plain", "Billy is chatting"); return; }
+    if (!sdOk || !SD_MMC.exists(WELCOME_WAV)) { web.send(400, "text/plain", "no welcome message recorded yet"); return; }
+    songRequest(WELCOME_WAV);
+    web.send(200, "text/plain", "ok");
+  });
+  web.on("/api/welcome/arm", HTTP_POST, [&web] {
+    PDoc in; deserializeJson(in, web.arg("plain"));
+    welcomeArm(in["on"] | false);
+    web.send(200, "text/plain", "ok");
+  });
+  web.on("/api/welcome/gift", HTTP_POST, [&web] {     // arm + forget Wi-Fi + restart
+    if (!sdOk || !SD_MMC.exists(WELCOME_WAV)) { web.send(400, "text/plain", "record the welcome message first"); return; }
+    welcomeArm(true);
+    web.send(200, "text/plain", "ok");
+    delay(300);
+    wifiForget();
+    ESP.restart();
+  });
 }

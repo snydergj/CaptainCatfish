@@ -91,8 +91,10 @@ struct ServoPart {
   float speed = 4;               // degrees per 20 ms step
   uint32_t backAt = 0;           // flick: return to rest at this time
   uint32_t limpAt = 0;           // go limp at this time (only when at rest)
+  uint32_t outSince = 0;         // when it left rest (hold-time limit)
   bool powered = false;
 };
+volatile uint32_t servoMaxHoldMs = 8000;   // never hold a pose longer than this (servo burn-out guard)
 ServoPart svHead, svTail;
 volatile bool servoAnimOk = false;      // board found + head/tail calibrated
 SemaphoreHandle_t servoLock = nullptr;
@@ -104,6 +106,7 @@ void servoLoadCfg() {                   // loop() context: copy settings for the
   };
   if (servoLock) xSemaphoreTake(servoLock, portMAX_DELAY);
   load(svHead, "head"); load(svTail, "tail");
+  servoMaxHoldMs = (uint32_t)(c["maxhold"] | 8) * 1000;
   servoAnimOk = pcaOk && svHead.ch >= 0 && svTail.ch >= 0 && (svHead.rest != svHead.out || svTail.rest != svTail.out);
   if (servoLock) xSemaphoreGive(servoLock);
 }
@@ -111,6 +114,7 @@ void servoLoadCfg() {                   // loop() context: copy settings for the
 static void svSet(ServoPart &p, float deg, float speed, uint32_t backAfterMs = 0) {
   if (p.ch < 0) return;
   xSemaphoreTake(servoLock, portMAX_DELAY);
+  if (deg != p.rest && p.target != p.rest) { xSemaphoreGive(servoLock); return; }   // already out: keep the hold timer running
   p.target = deg; p.speed = speed; p.limpAt = 0;
   p.backAt = backAfterMs ? millis() + backAfterMs : 0;
   xSemaphoreGive(servoLock);
@@ -128,6 +132,13 @@ extern bool motorsOn;
 static void servoStep(ServoPart &p, uint32_t now) {
   if (p.ch < 0 || p.target < 0) return;
   if (p.backAt && now >= p.backAt) { p.backAt = 0; p.target = p.rest; }
+  // Hold-time guard: anything away from rest too long goes back and relaxes
+  if (p.target != p.rest) { if (!p.outSince) p.outSince = now; }
+  else p.outSince = 0;
+  if (p.outSince && now - p.outSince > servoMaxHoldMs) {
+    p.target = p.rest; p.backAt = 0; p.outSince = 0;
+    p.speed = fabsf(p.out - p.rest) / 18 + 1;
+  }
   if (p.cur < 0) {                      // position unknown (boot): go straight there
     p.cur = p.target;
     if (motorsOn) servoAngle(p.ch, p.cur);
@@ -197,6 +208,7 @@ void servoRegisterWeb(WebServer &web) {
     if (deserializeJson(in, web.arg("plain"))) { web.send(400, "text/plain", "bad json"); return; }
     JsonObject s = servoCfg();
     if (in["addr"].is<int>()) s["addr"] = constrain(in["addr"].as<int>(), 0x41, 0x7F);
+    if (in["maxhold"].is<int>()) s["maxhold"] = constrain(in["maxhold"].as<int>(), 2, 30);
     for (const char *part : {"head", "tail"}) {
       if (!in[part].is<JsonObject>()) continue;
       for (JsonPair kv : in[part].as<JsonObject>()) s[part][kv.key()] = kv.value();

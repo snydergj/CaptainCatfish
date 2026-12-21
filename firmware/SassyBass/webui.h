@@ -13,6 +13,7 @@
 extern WebServer web;
 void servoStateJson(JsonObject o);
 void musicStateJson(JsonObject o);
+void welcomeStateJson(JsonObject o);
 #ifdef SASSY_CAMERA
 extern bool camReady;
 void camStateJson(JsonObject o);
@@ -140,17 +141,28 @@ pre{background:#071510;padding:10px;border-radius:8px;white-space:pre-wrap;font-
  <div class="card"><h2>Songs <span class="pill" id="mu_sd"></span></h2>
   <div class="hint" id="mu_now"></div>
   <div class="row" style="margin-top:8px"><button class="b" id="mu_rand">Play a random song</button><button class="d" id="mu_stop">Stop</button></div>
+  <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="mu_dance" style="width:auto;flex:0 0 auto;margin-right:10px">Head &amp; tail dance to songs</label>
+  <label class="row" style="color:var(--ink);margin-top:6px"><input type="checkbox" id="mu_mouth" style="width:auto;flex:0 0 auto;margin-right:10px">Mouth sings along</label>
   <div id="mu_list" style="margin-top:10px"></div></div>
  <div class="card"><h2>Add songs</h2>
   <input type="file" id="mu_file" accept=".mp3,audio/mpeg" multiple>
   <div class="row" style="margin-top:8px"><button class="b" id="mu_up">Upload to SD card</button></div>
   <div style="height:8px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden"><div id="mu_bar" style="height:100%;width:0;background:var(--acc)"></div></div>
   <div class="hint" id="mu_msg">MP3 files go in the SD card's /music folder. Name them how you'd say them ("Take Me To The River.mp3") so Billy can find them when you ask him to sing. Billy can't chat while a file uploads.</div></div>
+<div class="card"><h2>&#127873; Gift welcome message</h2>
+  <div class="hint">Billy records this in his own voice (the active persona), saves it on the SD card, and plays it the next time he's powered on, before Wi-Fi setup. Put the setup steps in it.</div>
+  <textarea id="wl_script" rows="9" style="margin-top:8px"></textarea>
+  <div class="row" style="margin-top:8px"><button class="b" id="wl_rec">Record it</button><button class="s" id="wl_play">Play it</button></div>
+  <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="wl_arm" style="width:auto;flex:0 0 auto;margin-right:10px">Play it at the next power-up (once)</label>
+  <div class="row" style="margin-top:10px"><button class="d" id="wl_gift">Gift-wrap Billy</button></div>
+  <div class="hint" id="wl_status">Gift-wrap = arm the message, forget this Wi-Fi (the Gemini key, personas and songs stay) and restart into setup mode. Unplug him once it restarts.</div></div>
 </section>
 <section id="billy" class="tab">
  <div class="card"><h2>Servo setup</h2>
   <div class="hint" id="sv_status">Checking for the servo board...</div>
   <label>Servo board address</label><select id="sv_addr"><option value="65">0x41 (A0 bridged)</option><option value="66">0x42 (A1)</option><option value="67">0x43 (A0+A1)</option><option value="68">0x44 (A2)</option></select>
+  <label>Longest a servo may hold a pose</label><select id="sv_hold"><option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option><option value="12">12 seconds</option><option value="20">20 seconds</option></select>
+  <div class="hint">After this, the head/tail goes back to rest and relaxes, so a stalled servo can't overheat.</div>
   <div id="sv_parts"></div>
   <div class="hint">Before fitting a horn: tap <b>Center 90&deg;</b>, wait for the servo to stop, then press the horn on. With the bracket fitted, nudge it to each end of travel and save it as <b>In</b> (resting) and <b>Out</b>. Stop short of where it binds or buzzes.</div></div>
  <div class="card"><h2>Unhinged mode &#x1F92C;</h2>
@@ -216,14 +228,23 @@ function camRender(){const C=S.cam;if(!C)return;$("#camnav").style.display="";co
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 async function camForget(n){if(!confirm("Forget "+n+"?"))return;await api("/api/cam/forget",{name:n});toast("Forgot "+n);load()}
 async function camSensorSave(){const o={};document.querySelectorAll(".sen").forEach(e=>o[e.dataset.k]=e.type=="checkbox"?e.checked:+e.value);await api("/api/cam",{sensor:o})}
+// ---- gift welcome
+function wlRender(){const W=S.welcome;if(!W)return;if(!$("#wl_script").dataset.init){$("#wl_script").dataset.init=1;$("#wl_script").value=W.script||""}
+ $("#wl_arm").checked=!!W.armed;$("#wl_rec").textContent=W.recording?"Recording...":"Record it";$("#wl_play").disabled=!W.have;}
+$("#wl_rec").onclick=()=>api("/api/welcome/record",{script:$("#wl_script").value}).then(()=>{toast("Billy is recording it - listen!");setTimeout(load,4000)}).catch(e=>toast(e.message));
+$("#wl_play").onclick=()=>api("/api/welcome/play",{}).catch(e=>toast(e.message));
+$("#wl_arm").onchange=e=>api("/api/welcome/arm",{on:e.target.checked}).then(()=>toast(e.target.checked?"Plays at the next power-up":"Off"));
+$("#wl_gift").onclick=async()=>{if(!confirm("Gift-wrap Billy? He forgets this Wi-Fi, restarts into setup mode, and plays the welcome message the next time he's powered on."))return;
+ try{await api("/api/welcome/gift",{});toast("Gift-wrapped! Unplug him now.")}catch(e){toast(e.message)}};
 // ---- songs
-function muRender(){const M=S.music;if(!M)return;
+function muRender(){const M=S.music;if(!M)return;$("#mu_dance").checked=M.dance!==false;$("#mu_mouth").checked=M.mouth!==false;
  $("#mu_sd").textContent=M.sd?`${M.freeMB} MB free`:"no SD card";
  $("#mu_now").textContent=M.playing?"\u266A Playing: "+M.playing.replace(/\.mp3$/i,""):(M.sd?(M.songs.length+" song(s). Or just ask Billy to sing one."):"Put a micro-SD card (FAT32) in Billy's slot and restart him.");
  $("#mu_list").innerHTML=(M.songs||[]).map(s=>`<div class="row" style="align-items:center;margin:6px 0"><span style="flex:1">${esc(s.f.replace(/\.mp3$/i,""))} <span class="hint">${(s.kb/1024).toFixed(1)} MB</span></span><button class="s" style="flex:0 0 auto" data-play="${esc(s.f)}">&#9654;</button><button class="d" style="flex:0 0 auto;margin-left:6px" data-del="${esc(s.f)}">&#10005;</button></div>`).join("");
  document.querySelectorAll("#mu_list [data-play]").forEach(b=>b.onclick=()=>api("/api/music/play",{f:b.dataset.play}).then(()=>setTimeout(load,800)).catch(e=>toast(e.message)));
  document.querySelectorAll("#mu_list [data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete "+b.dataset.del+"?"))return;await api("/api/music/delete",{f:b.dataset.del});load()})}
 $("#mu_rand").onclick=()=>api("/api/music/play",{f:""}).then(()=>setTimeout(load,800)).catch(e=>toast(e.message));
+$("#mu_dance").onchange=$("#mu_mouth").onchange=()=>api("/api/music/opts",{dance:$("#mu_dance").checked,mouth:$("#mu_mouth").checked}).then(()=>toast("Saved"));
 $("#mu_stop").onclick=()=>api("/api/music/stop",{}).then(()=>setTimeout(load,600));
 $("#mu_up").onclick=async()=>{const files=[...$("#mu_file").files];if(!files.length)return toast("Pick some MP3s first");
  for(let i=0;i<files.length;i++){const f=files[i];$("#mu_msg").textContent=`Uploading ${f.name} (${i+1}/${files.length})...`;
@@ -238,7 +259,7 @@ function svMove(part,angle){angle=Math.max(0,Math.min(180,Math.round(angle)));$(
 function svCur(part){return +$("#sv_"+part+"_r").value}
 function svRender(){const V=S.servo;if(!V)return;const c=V.cfg||{};
  $("#sv_status").textContent=V.ok?"Servo board found \u2714":"Servo board not found. Check SDA/SCL/3.3V/GND, the 5V on the green terminal, and that A0 is bridged (address 0x41).";
- $("#sv_addr").value=c.addr||65;
+ $("#sv_addr").value=c.addr||65;$("#sv_hold").value=c.maxhold||8;
  if(!svBuilt){svBuilt=true;$("#sv_parts").innerHTML=SVP.map(([k,n])=>`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
   <div class="row"><h2 style="margin:0;flex:0 0 auto">${n}</h2><span style="flex:0 0 auto;margin-left:auto;font-size:1.8em;font-weight:700;font-variant-numeric:tabular-nums" id="sv_${k}_a">90\u00B0</span></div>
   <div class="row"><label style="flex:0 0 auto;margin:0 8px 0 0">Channel</label><select id="sv_${k}_ch" style="flex:0 0 80px">${[...Array(16).keys()].map(i=>`<option>${i}</option>`).join("")}</select><span class="hint" id="sv_${k}_lim" style="margin-left:8px"></span></div>
@@ -253,6 +274,7 @@ function svRender(){const V=S.servo;if(!V)return;const c=V.cfg||{};
    else if(b.dataset.limp)api("/api/servo/move",{ch:+$("#sv_"+k+"_ch").value,off:true}).then(()=>toast("Limp"));
    else if(b.dataset.save){await api("/api/servo/cfg",{[k]:{[b.dataset.save]:svCur(k)}});toast(`${k} ${b.dataset.save=="rest"?"In":"Out"} = ${svCur(k)}\u00B0`);load()}
    else if(b.dataset.test){for(let i=0;i<2;i++){svMove(k,cf.out??90);await new Promise(r=>setTimeout(r,900));svMove(k,cf.rest??90);await new Promise(r=>setTimeout(r,900))}}});
+  $("#sv_hold").onchange=e=>api("/api/servo/cfg",{maxhold:+e.target.value}).then(()=>toast("Saved"));
   $("#sv_addr").onchange=e=>api("/api/servo/cfg",{addr:+e.target.value}).then(r=>{toast(r);load()})}
  SVP.forEach(([k])=>{const p=c[k]||{};$("#sv_"+k+"_ch").value=p.ch??(k=="head"?0:1);$("#sv_"+k+"_lim").textContent=`In ${p.rest??"-"}\u00B0 \u00B7 Out ${p.out??"-"}\u00B0`})}
 async function camSave(){const cls=[...document.querySelectorAll(".ccls")].filter(e=>e.checked).map(e=>e.value);
@@ -267,7 +289,7 @@ function camDraw(det){const im=$("#camimg"),cv=$("#camcv");cv.style.left=im.offs
   g.strokeRect(x0*sx,y0*sy,(x1-x0)*sx,(y1-y0)*sy);g.fillText(`${d.l} ${d.s}%`,x0*sx+3,Math.max(12,y0*sy-4))})}
 $("#pvoice").innerHTML=VOICES.map(v=>`<option value="${v[0]}">${v[0]} (${v[1]})</option>`).join("");
 $("#traits").innerHTML=TRAITS.map(t=>`<div class="trait"><span>${t[0].toUpperCase()+t.slice(1)}</span><input type="range" min="0" max="100" id="t_${t}" oninput="this.nextElementSibling.textContent=this.value"><b></b></div>`).join("");
-async function load(){S=await api("/api/state");camRender();svRender();muRender();$("#status").innerHTML=`v${S.version}${S.unhinged?" \u{1F92C}":""}<br>${S.state}`;renderSel(cur||S.active);renderFacts();$("#unh").checked=!!S.unhinged;$("#tz").value=S.tz;$("#wplace").value=S.wquery||"";$("#wunits").value=S.wunits||"F";$("#whint").textContent=S.wplace?"Billy reports weather for "+S.wplace:"No location set: Billy guesses from his internet connection.";$("#wake").innerHTML=(S.wakes||[]).map(x=>`<option value="${x.id}">${x.name}</option>`).join("");$("#wake").value=S.wake;$("#wakehint").textContent=(S.wakes||[]).length>1?"Say this to wake Billy up. Takes effect right away.":"Only Hi ESP is installed. Reflash once over USB from the web installer (leave Erase unchecked) to get the other wake words.";$("#clock").textContent=S.time?"Billy thinks it is "+S.time:"Clock not synced yet";$("#vol").value=S.volume;$("#volv").textContent=S.volume;$("#sysinfo").textContent=`Firmware ${S.version} · ${S.ip} · free RAM ${S.heap} · ${S.personas.length} personas · ${S.facts.length} memories`}
+async function load(){S=await api("/api/state");camRender();svRender();muRender();wlRender();$("#status").innerHTML=`v${S.version}${S.unhinged?" \u{1F92C}":""}<br>${S.state}`;renderSel(cur||S.active);renderFacts();$("#unh").checked=!!S.unhinged;$("#tz").value=S.tz;$("#wplace").value=S.wquery||"";$("#wunits").value=S.wunits||"F";$("#whint").textContent=S.wplace?"Billy reports weather for "+S.wplace:"No location set: Billy guesses from his internet connection.";$("#wake").innerHTML=(S.wakes||[]).map(x=>`<option value="${x.id}">${x.name}</option>`).join("");$("#wake").value=S.wake;$("#wakehint").textContent=(S.wakes||[]).length>1?"Say this to wake Billy up. Takes effect right away.":"Only Hi ESP is installed. Reflash once over USB from the web installer (leave Erase unchecked) to get the other wake words.";$("#clock").textContent=S.time?"Billy thinks it is "+S.time:"Clock not synced yet";$("#vol").value=S.volume;$("#volv").textContent=S.volume;$("#sysinfo").textContent=`Firmware ${S.version} · ${S.ip} · free RAM ${S.heap} · ${S.personas.length} personas · ${S.facts.length} memories`}
 let firstLoad=true;
 function renderSel(id){if(firstLoad){firstLoad=false;const a=S.personas.find(p=>p.id==S.active);if(a)setGroup(ptype(a))}
  const ps=S.personas.filter(p=>ptype(p)==G);const opt=p=>`<option value="${p.id}">${p.name}${p.id==S.active?" ★ active":""}</option>`;
@@ -340,6 +362,7 @@ void registerWebApi() {
     d["tz"] = currentTz();
     servoStateJson(d["servo"].to<JsonObject>());
     musicStateJson(d["music"].to<JsonObject>());
+    welcomeStateJson(d["welcome"].to<JsonObject>());
     d["wquery"] = personasDoc["weather"]["query"] | "";
     d["wplace"] = personasDoc["weather"]["place"] | "";
     d["wunits"] = weatherUnits();

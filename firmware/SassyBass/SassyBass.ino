@@ -65,6 +65,7 @@ volatile Mode mode = WAKE_LISTEN;
 volatile bool micToGemini = false;      // micTask routes audio to Gemini (else to the recognizer)
 volatile bool micMuted = false;         // true while Billy is talking (stops him hearing himself)
 volatile bool speechPlaying = false;    // set by the audio task while sound is coming out
+volatile bool mouthEnabled = true;      // false = mouth stays shut (songs with mouth movement turned off)
 volatile bool replyComplete = true;     // Gemini finished sending the current reply's audio
 volatile int digitalGainPct = 100;     // serial "gain=NN": scale samples before the codec (headroom test)
 volatile bool waitWholeReply = false;  // serial "buffer=full": play only after the whole reply arrived (Wi-Fi quiet)
@@ -406,6 +407,7 @@ void audioTask(void *) {
     uint32_t now = millis();
     bool wantOpen = mouthOpen ? (lagged > MOUTH_THRESH * 6 / 10) : (lagged > MOUTH_THRESH);
     if (mouthOpen && now - openedAt > MOUTH_MAX_OPEN_MS) wantOpen = false;      // force a flap
+    if (!mouthEnabled) wantOpen = false;                                       // songs with "mouth off"
     if (!mouthOpen && wantOpen && now - closedAt < 60) wantOpen = false;        // let it close first
     if (wantOpen != mouthOpen) {
       mouthOpen = wantOpen;
@@ -501,6 +503,7 @@ static const char TOOL_DECLS[] PROGMEM = R"JSON(
 void requestEnd() {
   if (!endRequested) {
     endRequested = true; endRequestedAt = millis(); turnDone = false;
+    micMuted = true;                    // stop listening: a stray "bye" won't start another goodbye
     Log.println("[chat] goodbye heard");
   }
 }
@@ -514,7 +517,12 @@ String runTool(const String &name, const char *callJson) {
   if (name == "play_song") {
     char *nm = findStr(callJson, "name", l);
     String file = songFind(nm ? String(nm, l) : String(""));
-    if (file.isEmpty()) return "no songs on the SD card yet - tell them to upload MP3s on Billy's web page";
+    if (file.isEmpty()) {
+      std::vector<String> all; songList(all);
+      if (all.empty()) return "there are no songs on the SD card yet - tell them to upload MP3s on the Songs tab of the web page";
+      return "couldn't find a song matching '" + String(nm ? String(nm, l) : String("")) + "'. " + musicListForAi() +
+             ". Ask which one they want, or pick the closest one and call play_song again with its exact title.";
+    }
     songPending = file;
     requestEnd();
     return "Queued '" + songTitle(file) + "'. It starts the moment you finish talking, so give it a one-sentence intro now.";
@@ -763,6 +771,7 @@ void onWsMessage(char *msg, size_t len) {
         if (replyComplete) { capInLen = 0; capOutLen = 0; }   // first audio of a new reply
         replyComplete = false;
         stChunks++; stBytes += olen;
+        welcomeRecWrite((const uint8_t *)d, olen);      // recording the gift welcome message
         if (capIn) {
           size_t n = min((size_t)(olen / 2), CAP_IN_MAX - capInLen);
           memcpy(capIn + capInLen, d, n * 2);           // note: d still at chunk start here
@@ -861,6 +870,7 @@ void startChat() {
 
 void endChat() {
   Log.println("[chat] end");
+  welcomeRecFinish(false);              // no-op unless a recording was cut short
 #ifdef SASSY_CAMERA
   camChatEnded();
 #endif
@@ -939,43 +949,55 @@ bool setWakeWord(const String &id) {
 }
 
 bool billyChatting() { return mode == CHATTING; }
+void wifiForget() { wifiSsid = ""; wifiPass = ""; saveSettings(); Log.println("[gift] Wi-Fi forgotten - setup page opens next boot"); }
 void songRequest(const String &file) { if (file.length()) songPending = file; }
 
 // Song playback from the idle state: wake word, camera and chats wait until it's over.
 // Returns true while a song owns the loop.
 bool songService(uint32_t now, bool click) {
   static uint32_t nextHeadMove = 0, headBackAt = 0, lastBeatSeen = 0, lastFlick = 0, quietSince = 0;
+  JsonObject mo = personasDoc["music"];
+  bool dance = mo["dance"] | true, flap = mo["mouth"] | true;
   if (!songPlaying && songPending.length()) {
     String f = songPending; songPending = "";
+    if (f.startsWith("/")) {               // a full path (the welcome message), not a song name
+      wakeStop();
+      if (!songStartPath(f, "welcome message")) { listenForWake(); return false; }
+      mouthEnabled = true; headOut();
+      return true;
+    }
     wakeStop();
 #ifdef SASSY_CAMERA
     camSetDetecting(false);
 #endif
     if (!songStart(f)) { listenForWake(); return false; }
     setLed(30, 0, 40);
-    headOut();
+    mouthEnabled = flap;
+    if (dance) headOut();
     nextHeadMove = now + 9000 + esp_random() % 6000; headBackAt = 0; quietSince = 0;
     return true;
   }
   if (!songPlaying) return false;
   if (click || wakeHeard) { wakeHeard = false; Log.println("[song] stopped"); songStop(); }
   // body: head out while singing, tail on the beat, the odd head bob
+  mouthEnabled = flap;
   if (songBeatAt != lastBeatSeen) {
     lastBeatSeen = songBeatAt;
-    if (now - lastFlick > 380) { tailFlick(); lastFlick = now; }
+    if (dance && now - lastFlick > 380) { tailFlick(); lastFlick = now; }
   }
   if (songLevel < 4) { if (!quietSince) quietSince = now; } else quietSince = 0;
   bool quiet = quietSince && now - quietSince > 1500;
-  if (headBackAt && now > headBackAt) { headBackAt = 0; if (!quiet) headOut(); }
+  if (headBackAt && now > headBackAt) { headBackAt = 0; if (!quiet && dance) headOut(); }
   else if (!headBackAt && now > nextHeadMove) {
     bodyRelax(); headBackAt = now + 1200; nextHeadMove = now + 9000 + esp_random() % 7000;
   }
   static bool wasQuiet = false;
-  if (quiet && !wasQuiet) bodyRelax(); else if (!quiet && wasQuiet && !headBackAt) headOut();
+  if (quiet && !wasQuiet) bodyRelax(); else if (!quiet && wasQuiet && !headBackAt && dance) headOut();
   wasQuiet = quiet;
   // finished: decoder done and the speaker has drained
   if (!songDecoding && xStreamBufferIsEmpty(playBuf) && !speechPlaying) {
     songPlaying = false;
+    mouthEnabled = true;
     Log.printf("[song] finished %s\n", songNow.c_str());
     songNow = "";
     listenForWake();      // relaxes the body, restarts wake word + camera
@@ -1034,6 +1056,27 @@ void setup() {
   xTaskCreatePinnedToCore(audioTask, "audio", 6144, NULL, 10, NULL, 1);   // speaker: highest
   xTaskCreatePinnedToCore(micTask, "mic", 4096, NULL, 9, NULL, 1);
   ws.onMessage(onWsMessage);
+
+  // Gift welcome message: plays once, on the first power-up after "Gift-wrap Billy",
+  // before Wi-Fi setup (so it can tell the new owner how to set him up).
+  if (sdOk && welcomeArmed() && SD_MMC.exists(WELCOME_WAV)) {
+    welcomeArm(false);                    // once only, even if something goes wrong
+    delay(1500);                          // let the speaker settle
+    Log.println("[welcome] playing the welcome message");
+    if (songStartPath(WELCOME_WAV, "welcome message")) {
+      setLed(30, 0, 40);
+      headOut();
+      uint32_t t0 = millis(), nextFlick = millis() + 3000;
+      while ((songDecoding || !xStreamBufferIsEmpty(playBuf) || speechPlaying) && millis() - t0 < 300000) {
+        if (talkPressed()) songStop();      // red button skips it
+        if (millis() > nextFlick) { tailFlick(); nextFlick = millis() + 3000 + esp_random() % 3000; }
+        delay(20);
+      }
+      songPlaying = false;
+      bodyRelax();
+      delay(500);
+    }
+  }
 
   bool forceSetup = digitalRead(TALK_BTN_PIN) == LOW || exioKeyDown(EXIO_KEY1);
   if (wifiSsid.isEmpty() || geminiKey.isEmpty() || forceSetup) {
@@ -1181,6 +1224,7 @@ void startStationWeb() {
   registerWebApi();
   servoRegisterWeb(web);
   musicRegisterWeb(web);
+  welcomeRegisterWeb(web);
 #ifdef SASSY_CAMERA
   camRegisterWeb(web);
 #endif
@@ -1231,6 +1275,19 @@ void loop() {
   if (mode == WAKE_LISTEN) {
     personaSwitchPending = false;       // applies automatically at the next chat
     if (songService(now, click)) { delay(5); return; }
+    if (welcomeScriptPending.length()) {   // record the gift welcome message in Billy's own voice
+      String script = welcomeScriptPending; welcomeScriptPending = "";
+      script.replace("\"", "'");
+      if (welcomeRecStart()) {
+        pendingSnapshot = false;
+        pendingGreeting = "(Read the following message out loud, word for word, in your own voice and character, with great "
+                          "dramatic delivery. Say nothing before or after it and don't call any tools. The message: \"" + script + "\")";
+        startChat();
+        micMuted = true;                   // don't listen while recording
+        if (mode != CHATTING) welcomeRecFinish(false);
+      }
+      return;
+    }
     static uint32_t lastUpdateCheck = 0;
     if (lastUpdateCheck == 0) lastUpdateCheck = now;   // boot already checked
     if (now - lastUpdateCheck > UPDATE_EVERY_MS) {
@@ -1319,7 +1376,7 @@ void loop() {
       nextFlick = now + 2500 + esp_random() % 4000;
     }
   } else if (now - lastBillyAudio > MIC_HOLDOFF_MS) {
-    if (micMuted) { micMuted = false; drainStream(micBuf); bodyRelax(); setLed(0, 0, 60); }
+    if (micMuted && !endRequested && !welcomeRecording) { micMuted = false; drainStream(micBuf); bodyRelax(); setLed(0, 0, 60); }
   }
   if (wasTalking && !billyTalking) {
     Log.printf("[audio] reply: %u chunks, %u ms audio, gaps %u, bad %u, odd %u, late writes %u (max %u ms), min buffer %u ms\n",
@@ -1334,9 +1391,15 @@ void loop() {
   if (sessionReady && !micMuted) pumpMicAudio();
 
 
+  // Recording the welcome message: done once the whole reply has played
+  if (welcomeRecording && turnDone && !billyTalking) { welcomeRecFinish(true); endChat(); return; }
+
   // Ending: wait for Billy's goodbye to finish playing
   if (endRequested) {
-    bool farewellDone = turnDone && !billyTalking;
+    // Done once he's said something after the goodbye and gone quiet (don't wait for another
+    // turn - that's what made him say goodbye twice), or Gemini says the turn is over.
+    bool spokeSince = lastBillyAudio > endRequestedAt + 200;
+    bool farewellDone = !billyTalking && (turnDone || (spokeSince && now - lastBillyAudio > 900));
     if (farewellDone || now - endRequestedAt > END_GRACE_MS) { endChat(); return; }
   }
   if (click) { requestEnd(); endRequestedAt = now - END_GRACE_MS; }   // button = end right away
