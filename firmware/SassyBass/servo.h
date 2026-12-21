@@ -47,7 +47,11 @@ bool servoBegin() {
     return false;
   }
   Wire.beginTransmission(pcaAddr);
-  if (Wire.endTransmission() != 0) { Log.printf("[servo] no PCA9685 at 0x%02X\n", pcaAddr); return false; }
+  if (Wire.endTransmission() != 0) {
+    static bool said = false;           // log once, not on every retry
+    if (!said) { said = true; Log.printf("[servo] no PCA9685 at 0x%02X (will keep checking)\n", pcaAddr); }
+    return false;
+  }
   // 50 Hz: prescale = round(25 MHz / (4096 * 50)) - 1 = 121
   pcaWrite(PCA_MODE1, 0x10);                   // sleep (needed to change the prescaler)
   pcaWrite(PCA_PRESCALE, 121);

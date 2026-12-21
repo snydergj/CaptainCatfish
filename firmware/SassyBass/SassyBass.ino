@@ -1221,6 +1221,13 @@ void loop() {
   if (up && !lastUp) setVolume(volume + 10);
   lastDown = down; lastUp = up;
 
+  // Servo board missing (e.g. its power came up after boot)? Look for it again now and then.
+  static uint32_t lastServoProbe = 0;
+  if (!pcaOk && now - lastServoProbe > 10000) {
+    lastServoProbe = now;
+    if (servoBegin()) { servoLoadCfg(); servoStartTask(); Log.println("[servo] board found after boot - servos enabled"); }
+  }
+
   if (mode == WAKE_LISTEN) {
     personaSwitchPending = false;       // applies automatically at the next chat
     if (songService(now, click)) { delay(5); return; }
