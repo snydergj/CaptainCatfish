@@ -1,6 +1,6 @@
 // =====================================================================
-//  SassyBass  -  hands-free talking Billy Bass
-//  https://github.com/snydergj/SassyBass
+//  Captain Catfish  -  hands-free talking catfish (fork of SassyBass)
+//  https://github.com/snydergj/CaptainCatfish
 //  Waveshare ESP32-S3-AUDIO-Board + DRV8833 + Google Gemini Live API
 //
 //  Say the wake word ("Hi E-S-P" by default; pick another on the web page) -> chat -> say "goodbye".
@@ -15,7 +15,7 @@
 //  The Gemini key is entered per fish on the setup page or over serial (key=...).
 //
 //  Wi-Fi setup: first boot, failed Wi-Fi, or hold the red button / K1 at power-up
-//               -> join "BillyBass-Setup" (password billybass).
+//               -> join "CaptainCatfish-Setup" (password catfish1).
 // =====================================================================
 #include <Arduino.h>
 #include <Wire.h>
@@ -1020,7 +1020,7 @@ void setup() {
 
   loadSettings();
   storageBegin();
-  Log.printf("\nSassyBass firmware %s\n", FW_VERSION);
+  Log.printf("\nCaptain Catfish firmware %s\n", FW_VERSION);
   prefs.begin("billy", true);
   volume = prefs.getInt("vol", SPEAKER_VOLUME);
   prefs.end();
@@ -1214,7 +1214,7 @@ void startStationWeb() {
   capOut = (int16_t *)ps_malloc(CAP_OUT_MAX * 2);
   web.on("/diag", HTTP_GET, [] {
     web.send(200, "text/html",
-      "<html><body style='font-family:sans-serif'><h2>SassyBass last reply</h2>"
+      "<html><body style='font-family:sans-serif'><h2>Captain Catfish last reply</h2>"
       "<p>From Gemini (24 kHz):<br><audio controls src='/in.wav'></audio> <a href='/in.wav'>download</a></p>"
       "<p>Sent to speaker (16 kHz):<br><audio controls src='/out.wav'></audio> <a href='/out.wav'>download</a></p>"
       "</body></html>");
@@ -1229,8 +1229,8 @@ void startStationWeb() {
   camRegisterWeb(web);
 #endif
   web.begin();
-  if (MDNS.begin("billybass")) MDNS.addService("http", "tcp", 80);
-  Log.println("[web] settings at http://billybass.local  (or http://" + WiFi.localIP().toString() + "/)");
+  if (MDNS.begin("catfish")) MDNS.addService("http", "tcp", 80);
+  Log.println("[web] settings at http://catfish.local  (or http://" + WiFi.localIP().toString() + "/)");
 }
 
 void loop() {

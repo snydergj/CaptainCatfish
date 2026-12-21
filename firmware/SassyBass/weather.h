@@ -200,7 +200,7 @@ static const char *compass(int deg) {
 String getWeather(const String &when, const String &placeQuery) {
   WeatherPlace p = placeQuery.length() ? geocode(placeQuery) : homePlace();
   if (!p.ok) return placeQuery.length() ? "couldn't find a place called " + placeQuery
-                                        : "no weather location is set and it couldn't be guessed; ask the user to set it on Billy's web page";
+                                        : "no weather location is set and it couldn't be guessed; ask the user to set it on the Captain's web page";
 
   bool F = weatherUnits() != "C";
   char ll[48]; snprintf(ll, sizeof ll, "latitude=%.4f&longitude=%.4f", p.lat, p.lon);

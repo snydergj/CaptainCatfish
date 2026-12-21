@@ -1,5 +1,5 @@
 // =====================================================================
-//  Billy's web page (on the home network): http://billybass.local
+//  Captain Catfish's web page (on the home network): http://catfish.local - aviation "glass cockpit" theme
 //  Personas (traits, backstory, voice, style), memory, volume, logs, backup.
 // =====================================================================
 #pragma once
@@ -8,7 +8,7 @@
 #include "persona.h"
 #include "logtee.h"
 #include "weather.h"
-#define SAVE_OR_FAIL() if (!savePersonas()) { web.send(507, "text/plain", "Couldn't save: Billy's storage is full"); return; }
+#define SAVE_OR_FAIL() if (!savePersonas()) { web.send(507, "text/plain", "Couldn't save: the Captain's storage is full"); return; }
 
 extern WebServer web;
 void servoStateJson(JsonObject o);
@@ -28,15 +28,21 @@ bool setWakeWord(const String &id);
 static const char WEB_PAGE[] PROGMEM = R"HTML(<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SassyBass</title>
+<title>Captain Catfish · Flight Deck</title>
 <style>
-:root{--bg:#0d2117;--card:#143223;--ink:#eaf5ee;--mute:#9fc2ad;--acc:#45d17a;--line:#2b5a40;--warn:#f2c14e}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:16px 18px 6px;display:flex;align-items:center;gap:10px}header h1{margin:0;font-size:1.5em}
+:root{--bg:#070d16;--card:#0e1a2b;--ink:#e6edf6;--mute:#8fa6c2;--acc:#f5b83d;--line:#22364f;--warn:#ff6b5a;--hud:#5ef0c6}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+ background:var(--bg) radial-gradient(ellipse at 50% -30%,#173353 0%,var(--bg) 55%) fixed}
+header{padding:16px 18px 8px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);
+ background:linear-gradient(180deg,#0d1d33,#070d16)}
+header h1{margin:0;font-size:1.3em;letter-spacing:.12em;text-transform:uppercase}
+header h1 small{display:block;font:600 .5em ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3em;color:var(--hud)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
 #status{color:var(--mute);font-size:.85em;margin-left:auto;text-align:right}
 nav{display:flex;gap:6px;padding:8px 14px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
 nav button{flex:1;background:none;border:0;color:var(--mute);padding:10px;font-size:1em;border-radius:8px;cursor:pointer}
-nav button.on{background:var(--card);color:var(--ink);font-weight:600}
+nav button{font:600 .72em ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+nav button.on{background:var(--card);color:var(--acc);font-weight:700;box-shadow:inset 0 -2px 0 var(--acc)}
 main{max-width:720px;margin:0 auto;padding:10px 14px 60px}main.wide{max-width:1200px}
 .camgrid{display:grid;gap:0 18px}
 .camside .card{margin-top:12px}
@@ -46,35 +52,36 @@ main{max-width:720px;margin:0 auto;padding:10px 14px 60px}main.wide{max-width:12
 @media(max-width:899px){.camside{position:sticky;top:50px;z-index:1;background:var(--bg);padding-bottom:4px}
  .camside #camimg{width:auto!important;max-width:100%;max-height:34vh;display:block;margin:0 auto}.camside .card{padding:10px 12px;margin:8px 0}
  .camside textarea{min-height:0}}
-.card{background:var(--card);border-radius:12px;padding:14px 16px;margin:12px 0}
-h2{font-size:1.05em;margin:0 0 10px;color:var(--acc)}
+.card{background:linear-gradient(180deg,#101e31,#0c1727);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:12px 0;position:relative}
+.card::before{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:linear-gradient(90deg,transparent,#3d5f88,transparent)}
+h2{font:700 .8em ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;margin:0 0 12px;color:var(--acc)}
 label{display:block;font-size:.85em;color:var(--mute);margin:10px 0 4px}
-input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0b1c13;color:var(--ink);font-size:1em}
+input,select,textarea{width:100%;padding:10px;border-radius:6px;border:1px solid var(--line);background:#081322;color:var(--ink);font-size:1em}
 textarea{min-height:110px;resize:vertical}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
-button.b{background:var(--acc);color:#062b14;border:0;border-radius:9px;padding:11px 14px;font-weight:700;font-size:.95em;cursor:pointer}
-button.s{background:#23463a;color:var(--ink);border:0;border-radius:9px;padding:10px 12px;font-size:.9em;cursor:pointer}
+button.b{background:var(--acc);color:#1a1200;border:0;border-radius:9px;padding:11px 14px;font-weight:700;font-size:.95em;cursor:pointer}
+button.s{background:#16263c;color:var(--ink);border:0;border-radius:9px;padding:10px 12px;font-size:.9em;cursor:pointer}
 button.d{background:#5a2323;color:#fdd;border:0;border-radius:9px;padding:10px 12px;cursor:pointer}
 .trait{display:grid;grid-template-columns:96px 1fr 38px;gap:10px;align-items:center;margin:8px 0}
 .trait span{font-size:.9em}.trait b{text-align:right;font-variant-numeric:tabular-nums}
 input[type=range]{padding:0;accent-color:var(--acc)}
-.pill{display:inline-block;font-size:.75em;background:var(--acc);color:#062b14;border-radius:20px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.pill{display:inline-block;font-size:.75em;background:var(--hud);color:#03231a;border-radius:20px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .fact{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.fact div{flex:1}
-pre{background:#071510;padding:10px;border-radius:8px;white-space:pre-wrap;font-size:.78em;max-height:60vh;overflow:auto}
+pre{background:#050a12;color:var(--hud);padding:10px;border-radius:8px;white-space:pre-wrap;font-size:.78em;max-height:60vh;overflow:auto}
 .hint{color:var(--mute);font-size:.8em;margin-top:4px}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--acc);color:#062b14;padding:10px 16px;border-radius:9px;font-weight:600;display:none}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--acc);color:#1a1200;padding:10px 16px;border-radius:9px;font-weight:600;display:none}
 .tab{display:none}.tab.on{display:block}
 .seg{display:flex;gap:6px;margin:12px 0 0}.seg button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mute);padding:10px;border-radius:10px;font-size:.95em;cursor:pointer}
-.seg button.on{background:var(--acc);color:#062b14;font-weight:700;border-color:var(--acc)}
+.seg button.on{background:var(--acc);color:#1a1200;font-weight:700;border-color:var(--acc)}
 </style></head><body>
-<header><h1>&#x1F41F; SassyBass</h1><div id="status"></div></header>
-<nav><button data-t="persona" class="on">Personas</button><button data-t="memory">Memory</button><button data-t="camera" id="camnav" style="display:none">Camera</button><button data-t="music">Songs</button><button data-t="billy">Billy</button><button data-t="logs">Logs</button></nav>
+<header><h1>&#x2708;&#xFE0F; Captain Catfish<small>FLIGHT DECK &middot; CATFISH.LOCAL</small></h1><div id="status" class="mono"></div></header>
+<nav><button data-t="persona" class="on">Crew</button><button data-t="memory">Logbook</button><button data-t="camera" id="camnav" style="display:none">Radar</button><button data-t="music">Music</button><button data-t="billy">Cockpit</button><button data-t="logs">Black box</button></nav>
 <main>
 <section id="persona" class="tab on">
  <div class="seg"><button data-g="fish" class="on">&#x1F41F; Fish</button><button data-g="pilot">&#x2708;&#xFE0F; Pilots</button><button data-g="assistant">&#x1F4AC; Assistants</button></div>
  <div class="card"><div class="row"><select id="psel"></select></div>
   <div class="row" style="margin-top:8px"><button class="b" id="mkactive">Use this persona</button><button class="s" id="pnew">New</button><button class="s" id="pdup">Duplicate</button><button class="d" id="pdel">Delete</button></div>
-  <div class="hint">Changes apply at Billy's next chat (or right away if he's chatting).</div></div>
+  <div class="hint">Changes apply at the Captain's next chat (or right away if he's chatting).</div></div>
  <div class="card"><h2>Identity</h2>
   <label>Name</label><input id="pname">
   <label>Voice</label><select id="pvoice"></select>
@@ -88,8 +95,8 @@ pre{background:#071510;padding:10px;border-radius:8px;white-space:pre-wrap;font-
  <button class="b" id="psave" style="width:100%">Save persona</button>
 </section>
 <section id="memory" class="tab">
- <div class="card"><h2>What Billy remembers</h2>
-  <div class="hint">Billy adds to this when you tell him things ("Billy, remember my dog is named Rex"). Used in every chat.</div>
+ <div class="card"><h2>What the Captain remembers</h2>
+  <div class="hint">The Captain adds to this when you tell him things ("Captain, remember my dog is named Rex"). Used in every chat.</div>
   <div id="facts"></div>
   <div class="row" style="margin-top:10px"><input id="newfact" placeholder="Add a fact..."><button class="s" id="addfact" style="flex:0 0 auto">Add</button></div></div>
 </section>
@@ -101,13 +108,13 @@ pre{background:#071510;padding:10px;border-radius:8px;white-space:pre-wrap;font-
   <div class="hint" id="camhint"></div>
   <div class="row" style="margin-top:8px"><label class="row" style="color:var(--ink)"><input type="checkbox" id="c_vflip" style="width:auto;flex:0 0 auto;margin-right:8px">Flip</label>
   <label class="row" style="color:var(--ink)"><input type="checkbox" id="c_hmirror" style="width:auto;flex:0 0 auto;margin-right:8px">Mirror</label></div></div>
- <div class="card"><h2>Teach Billy a face</h2>
+ <div class="card"><h2>Teach the Captain a face</h2>
   <div class="row"><input id="pp_name" placeholder="Name, e.g. Mike" maxlength="23"><button class="b" id="pp_add" style="flex:0 0 auto">Capture face</button></div>
-  <textarea id="pp_notes" rows="2" style="margin-top:8px;min-height:0" placeholder="What Billy should know, e.g. my buddy, airline pilot, flies 737s"></textarea>
-  <div class="hint">2-4 feet away, look at Billy, good light. Capture 3-5 times per person at slightly different angles. Faces stay on Billy; only names and notes go to Gemini.</div></div>
+  <textarea id="pp_notes" rows="2" style="margin-top:8px;min-height:0" placeholder="What the Captain should know, e.g. my buddy, airline pilot, flies 737s"></textarea>
+  <div class="hint">2-4 feet away, look at the Captain, good light. Capture 3-5 times per person at slightly different angles. Faces stay on the Captain; only names and notes go to Gemini.</div></div>
 </div>
 <div class="cammain">
- <div class="card"><h2>People Billy knows</h2>
+ <div class="card"><h2>People the Captain knows</h2>
   <div id="people"></div>
   <div class="trait"><span>Match strictness</span><input type="range" id="c_match" min="30" max="80"><b id="c_matchv"></b></div>
   <div class="hint">Higher = fewer mix-ups but may not recognise people as easily. Names show on the face box in the live view.</div></div>
@@ -125,15 +132,15 @@ pre{background:#071510;padding:10px;border-radius:8px;white-space:pre-wrap;font-
    <label class="row" style="color:var(--ink)"><input type="checkbox" class="sen" data-k="agc" style="width:auto;flex:0 0 auto;margin-right:6px">Auto gain</label>
    <label class="row" style="color:var(--ink)"><input type="checkbox" class="sen" data-k="lenc" style="width:auto;flex:0 0 auto;margin-right:6px">Lens correction</label></div>
   <div class="row" style="margin-top:8px"><button class="s" id="sen_reset">Reset picture settings</button></div></div>
- <div class="card"><h2>Wake Billy when the camera sees...</h2>
+ <div class="card"><h2>Wake the Captain when the camera sees...</h2>
   <label class="row" style="color:var(--ink);font-size:1em"><input type="checkbox" id="c_trigger" style="width:auto;flex:0 0 auto;transform:scale(1.3);margin-right:10px">Camera wake-up on</label>
   <div id="camclasses" style="margin-top:8px"></div>
   <div class="trait"><span>Confidence</span><input type="range" id="c_score" min="30" max="95"><b id="c_scorev"></b></div>
   <div class="hint">Lower = triggers more easily (and more false alarms). The boxes in the live view show what clears this bar.</div>
   <label>Don't wake again for</label><select id="c_cooldown"><option value="60">1 minute after a chat</option><option value="300">5 minutes after a chat</option><option value="900">15 minutes after a chat</option><option value="3600">1 hour after a chat</option></select>
   <label>And only after they've been gone for</label><select id="c_rearm"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select>
-  <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="c_snapshot" style="width:auto;flex:0 0 auto;margin-right:10px">Show Gemini a picture when greeting (so Billy can say "nice hat")</label>
-  <div class="hint">Pictures only go to Google during a chat: with the greeting, or when you ask Billy "what do you see?".</div>
+  <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="c_snapshot" style="width:auto;flex:0 0 auto;margin-right:10px">Show Gemini a picture when greeting (so the Captain can say "nice hat")</label>
+  <div class="hint">Pictures only go to Google during a chat: with the greeting, or when you ask the Captain "what do you see?".</div>
   <div class="hint" id="cammodels"></div></div>
 </div></div>
 </section>
@@ -148,13 +155,13 @@ pre{background:#071510;padding:10px;border-radius:8px;white-space:pre-wrap;font-
   <input type="file" id="mu_file" accept=".mp3,audio/mpeg" multiple>
   <div class="row" style="margin-top:8px"><button class="b" id="mu_up">Upload to SD card</button></div>
   <div style="height:8px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden"><div id="mu_bar" style="height:100%;width:0;background:var(--acc)"></div></div>
-  <div class="hint" id="mu_msg">MP3 files go in the SD card's /music folder. Name them how you'd say them ("Take Me To The River.mp3") so Billy can find them when you ask him to sing. Billy can't chat while a file uploads.</div></div>
+  <div class="hint" id="mu_msg">MP3 files go in the SD card's /music folder. Name them how you'd say them ("Take Me To The River.mp3") so the Captain can find them when you ask him to sing. The Captain can't chat while a file uploads.</div></div>
 <div class="card"><h2>&#127873; Gift welcome message</h2>
-  <div class="hint">Billy records this in his own voice (the active persona), saves it on the SD card, and plays it the next time he's powered on, before Wi-Fi setup. Put the setup steps in it.</div>
+  <div class="hint">The Captain records this in his own voice (the active persona), saves it on the SD card, and plays it the next time he's powered on, before Wi-Fi setup. Put the setup steps in it.</div>
   <textarea id="wl_script" rows="9" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><button class="b" id="wl_rec">Record it</button><button class="s" id="wl_play">Play it</button></div>
   <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="wl_arm" style="width:auto;flex:0 0 auto;margin-right:10px">Play it at the next power-up (once)</label>
-  <div class="row" style="margin-top:10px"><button class="d" id="wl_gift">Gift-wrap Billy</button></div>
+  <div class="row" style="margin-top:10px"><button class="d" id="wl_gift">Gift-wrap the Captain</button></div>
   <div class="hint" id="wl_status">Gift-wrap = arm the message, forget this Wi-Fi (the Gemini key, personas and songs stay) and restart into setup mode. Unplug him once it restarts.</div></div>
 </section>
 <section id="billy" class="tab">
@@ -166,7 +173,7 @@ pre{background:#071510;padding:10px;border-radius:8px;white-space:pre-wrap;font-
   <div id="sv_parts"></div>
   <div class="hint">Before fitting a horn: tap <b>Center 90&deg;</b>, wait for the servo to stop, then press the horn on. With the bracket fitted, nudge it to each end of travel and save it as <b>In</b> (resting) and <b>Out</b>. Stop short of where it binds or buzzes.</div></div>
  <div class="card"><h2>Unhinged mode &#x1F92C;</h2>
-  <label class="row" style="color:var(--ink);font-size:1em"><input type="checkbox" id="unh" style="width:auto;flex:0 0 auto;transform:scale(1.4);margin-right:10px">Billy swears, gets crude and roasts harder</label>
+  <label class="row" style="color:var(--ink);font-size:1em"><input type="checkbox" id="unh" style="width:auto;flex:0 0 auto;transform:scale(1.4);margin-right:10px">The Captain swears, gets crude and roasts harder</label>
   <div class="hint">For adults. Applies to every persona. Google's own safety filters still apply, so he may hold back on the worst stuff.</div></div>
  <div class="card"><h2>Wake word</h2><select id="wake"></select>
   <div class="hint" id="wakehint"></div></div>
@@ -188,7 +195,7 @@ pre{background:#071510;padding:10px;border-radius:8px;white-space:pre-wrap;font-
   <input type="file" id="importf" accept=".json" style="display:none">
   <div class="row" style="margin-top:8px"><button class="d" id="presets">Reset personas to presets</button></div></div>
  <div class="card"><h2>System</h2><div class="hint" id="sysinfo"></div>
-  <div class="row" style="margin-top:8px"><button class="s" id="restart">Restart Billy</button><a href="/diag" class="s" style="text-align:center;padding:10px;border-radius:9px;background:#23463a;color:var(--ink);text-decoration:none">Audio diagnostics</a></div></div>
+  <div class="row" style="margin-top:8px"><button class="s" id="restart">Restart the Captain</button><a href="/diag" class="s" style="text-align:center;padding:10px;border-radius:9px;background:#23463a;color:var(--ink);text-decoration:none">Audio diagnostics</a></div></div>
 </section>
 <section id="logs" class="tab"><div class="card"><h2>Live log</h2><pre id="log">Loading...</pre></div></section>
 </main><div id="toast"></div>
@@ -224,22 +231,22 @@ function camRender(){const C=S.cam;if(!C)return;$("#camnav").style.display="";co
  $("#people").innerHTML=(c.people||[]).map(p=>`<div class="row" style="align-items:center;margin:6px 0"><b style="flex:0 0 auto">${esc(p.name)}</b><span class="hint" style="flex:1;margin:0 8px">${(p.ids||[]).length} photo(s)${p.notes?" · "+esc(p.notes):""}</span><button class="s" style="flex:0 0 auto" onclick="camForget('${esc(p.name).replace(/'/g,"\\'")}')">Forget</button></div>`).join("")||'<div class="hint">Nobody yet.</div>';$("#c_cooldown").value=c.cooldown;$("#c_rearm").value=c.rearm;
  document.querySelectorAll(".ccls").forEach(e=>e.checked=c.classes.includes(e.value));
  $("#cammodels").textContent=(C.status||("Models: "+(C.models.filter(m=>m.loaded).map(m=>m.id).join(", ")||"none loaded")))+(C.storage?" · storage "+C.storage:"");
- $("#camhint").textContent=`${C.sensor} · `+(C.detecting?"detection running":"detection paused while Billy is chatting")}
+ $("#camhint").textContent=`${C.sensor} · `+(C.detecting?"detection running":"detection paused while the Captain is chatting")}
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 async function camForget(n){if(!confirm("Forget "+n+"?"))return;await api("/api/cam/forget",{name:n});toast("Forgot "+n);load()}
 async function camSensorSave(){const o={};document.querySelectorAll(".sen").forEach(e=>o[e.dataset.k]=e.type=="checkbox"?e.checked:+e.value);await api("/api/cam",{sensor:o})}
 // ---- gift welcome
 function wlRender(){const W=S.welcome;if(!W)return;if(!$("#wl_script").dataset.init){$("#wl_script").dataset.init=1;$("#wl_script").value=W.script||""}
  $("#wl_arm").checked=!!W.armed;$("#wl_rec").textContent=W.recording?"Recording...":"Record it";$("#wl_play").disabled=!W.have;}
-$("#wl_rec").onclick=()=>api("/api/welcome/record",{script:$("#wl_script").value}).then(()=>{toast("Billy is recording it - listen!");setTimeout(load,4000)}).catch(e=>toast(e.message));
+$("#wl_rec").onclick=()=>api("/api/welcome/record",{script:$("#wl_script").value}).then(()=>{toast("The Captain is recording it - listen!");setTimeout(load,4000)}).catch(e=>toast(e.message));
 $("#wl_play").onclick=()=>api("/api/welcome/play",{}).catch(e=>toast(e.message));
 $("#wl_arm").onchange=e=>api("/api/welcome/arm",{on:e.target.checked}).then(()=>toast(e.target.checked?"Plays at the next power-up":"Off"));
-$("#wl_gift").onclick=async()=>{if(!confirm("Gift-wrap Billy? He forgets this Wi-Fi, restarts into setup mode, and plays the welcome message the next time he's powered on."))return;
+$("#wl_gift").onclick=async()=>{if(!confirm("Gift-wrap the Captain? He forgets this Wi-Fi, restarts into setup mode, and plays the welcome message the next time he's powered on."))return;
  try{await api("/api/welcome/gift",{});toast("Gift-wrapped! Unplug him now.")}catch(e){toast(e.message)}};
 // ---- songs
 function muRender(){const M=S.music;if(!M)return;$("#mu_dance").checked=M.dance!==false;$("#mu_mouth").checked=M.mouth!==false;
  $("#mu_sd").textContent=M.sd?`${M.freeMB} MB free`:"no SD card";
- $("#mu_now").textContent=M.playing?"\u266A Playing: "+M.playing.replace(/\.mp3$/i,""):(M.sd?(M.songs.length+" song(s). Or just ask Billy to sing one."):"Put a micro-SD card (FAT32) in Billy's slot and restart him.");
+ $("#mu_now").textContent=M.playing?"\u266A Playing: "+M.playing.replace(/\.mp3$/i,""):(M.sd?(M.songs.length+" song(s). Or just ask the Captain to sing one."):"Put a micro-SD card (FAT32) in the Captain's slot and restart him.");
  $("#mu_list").innerHTML=(M.songs||[]).map(s=>`<div class="row" style="align-items:center;margin:6px 0"><span style="flex:1">${esc(s.f.replace(/\.mp3$/i,""))} <span class="hint">${(s.kb/1024).toFixed(1)} MB</span></span><button class="s" style="flex:0 0 auto" data-play="${esc(s.f)}">&#9654;</button><button class="d" style="flex:0 0 auto;margin-left:6px" data-del="${esc(s.f)}">&#10005;</button></div>`).join("");
  document.querySelectorAll("#mu_list [data-play]").forEach(b=>b.onclick=()=>api("/api/music/play",{f:b.dataset.play}).then(()=>setTimeout(load,800)).catch(e=>toast(e.message)));
  document.querySelectorAll("#mu_list [data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete "+b.dataset.del+"?"))return;await api("/api/music/delete",{f:b.dataset.del});load()})}
@@ -289,7 +296,7 @@ function camDraw(det){const im=$("#camimg"),cv=$("#camcv");cv.style.left=im.offs
   g.strokeRect(x0*sx,y0*sy,(x1-x0)*sx,(y1-y0)*sy);g.fillText(`${d.l} ${d.s}%`,x0*sx+3,Math.max(12,y0*sy-4))})}
 $("#pvoice").innerHTML=VOICES.map(v=>`<option value="${v[0]}">${v[0]} (${v[1]})</option>`).join("");
 $("#traits").innerHTML=TRAITS.map(t=>`<div class="trait"><span>${t[0].toUpperCase()+t.slice(1)}</span><input type="range" min="0" max="100" id="t_${t}" oninput="this.nextElementSibling.textContent=this.value"><b></b></div>`).join("");
-async function load(){S=await api("/api/state");camRender();svRender();muRender();wlRender();$("#status").innerHTML=`v${S.version}${S.unhinged?" \u{1F92C}":""}<br>${S.state}`;renderSel(cur||S.active);renderFacts();$("#unh").checked=!!S.unhinged;$("#tz").value=S.tz;$("#wplace").value=S.wquery||"";$("#wunits").value=S.wunits||"F";$("#whint").textContent=S.wplace?"Billy reports weather for "+S.wplace:"No location set: Billy guesses from his internet connection.";$("#wake").innerHTML=(S.wakes||[]).map(x=>`<option value="${x.id}">${x.name}</option>`).join("");$("#wake").value=S.wake;$("#wakehint").textContent=(S.wakes||[]).length>1?"Say this to wake Billy up. Takes effect right away.":"Only Hi ESP is installed. Reflash once over USB from the web installer (leave Erase unchecked) to get the other wake words.";$("#clock").textContent=S.time?"Billy thinks it is "+S.time:"Clock not synced yet";$("#vol").value=S.volume;$("#volv").textContent=S.volume;$("#sysinfo").textContent=`Firmware ${S.version} · ${S.ip} · free RAM ${S.heap} · ${S.personas.length} personas · ${S.facts.length} memories`}
+async function load(){S=await api("/api/state");camRender();svRender();muRender();wlRender();$("#status").innerHTML=`v${S.version}${S.unhinged?" \u{1F92C}":""}<br>${S.state}`;renderSel(cur||S.active);renderFacts();$("#unh").checked=!!S.unhinged;$("#tz").value=S.tz;$("#wplace").value=S.wquery||"";$("#wunits").value=S.wunits||"F";$("#whint").textContent=S.wplace?"The Captain reports weather for "+S.wplace:"No location set: the Captain guesses from his internet connection.";$("#wake").innerHTML=(S.wakes||[]).map(x=>`<option value="${x.id}">${x.name}</option>`).join("");$("#wake").value=S.wake;$("#wakehint").textContent=(S.wakes||[]).length>1?"Say this to wake the Captain up. Takes effect right away.":"Only Hi ESP is installed. Reflash once over USB from the web installer (leave Erase unchecked) to get the other wake words.";$("#clock").textContent=S.time?"The Captain thinks it is "+S.time:"Clock not synced yet";$("#vol").value=S.volume;$("#volv").textContent=S.volume;$("#sysinfo").textContent=`Firmware ${S.version} · ${S.ip} · free RAM ${S.heap} · ${S.personas.length} personas · ${S.facts.length} memories`}
 let firstLoad=true;
 function renderSel(id){if(firstLoad){firstLoad=false;const a=S.personas.find(p=>p.id==S.active);if(a)setGroup(ptype(a))}
  const ps=S.personas.filter(p=>ptype(p)==G);const opt=p=>`<option value="${p.id}">${p.name}${p.id==S.active?" ★ active":""}</option>`;
@@ -299,7 +306,7 @@ function show(id){cur=id;const p=S.personas.find(x=>x.id==id);if(!p)return;$("#p
 function collect(){const t={};TRAITS.forEach(k=>t[k]=+$("#t_"+k).value);const b={};BS[G].forEach(f=>b[f[0]]=$("#b_"+f[0]).value);return{id:cur,type:G,name:$("#pname").value.trim()||GROUP_NEW[G][0],voice:$("#pvoice").value,instructions:$("#pinstr").value,camgreet:$("#pcamgreet").value,traits:t,backstory:b}}
 $("#psel").onchange=e=>show(e.target.value);
 $("#psave").onclick=async()=>{const r=await api("/api/persona",collect());cur=r.id;await load();toast("Saved")};
-$("#mkactive").onclick=async()=>{await api("/api/persona",collect());await api("/api/active",{id:cur});await load();toast("Billy will use this persona")};
+$("#mkactive").onclick=async()=>{await api("/api/persona",collect());await api("/api/active",{id:cur});await load();toast("The Captain will use this persona")};
 $("#pnew").onclick=async()=>{const r=await api("/api/persona",{id:"",type:G,name:GROUP_NEW[G][0],voice:GROUP_NEW[G][1],instructions:"",traits:Object.fromEntries(TRAITS.map(t=>[t,50])),backstory:{}});cur=r.id;await load();toast("Created")};
 $("#pdup").onclick=async()=>{const p=collect();p.id="";p.name+=" copy";const r=await api("/api/persona",p);cur=r.id;await load();toast("Duplicated")};
 $("#pdel").onclick=async()=>{if(S.personas.length<2)return toast("Keep at least one");if(!confirm("Delete this persona?"))return;await api("/api/persona/delete",{id:cur});cur=null;await load();toast("Deleted")};
@@ -318,7 +325,7 @@ $("#export").onclick=()=>location.href="/api/export";
 $("#importb").onclick=()=>$("#importf").click();
 $("#importf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const j=JSON.parse(await f.text());await api("/api/import",j);cur=null;await load();toast("Restored")};
 $("#presets").onclick=async()=>{if(!confirm("Replace all personas with the built-in presets?"))return;await api("/api/presets",{});cur=null;await load();toast("Presets restored")};
-$("#restart").onclick=async()=>{if(!confirm("Restart Billy?"))return;await api("/api/restart",{});toast("Restarting...")};
+$("#restart").onclick=async()=>{if(!confirm("Restart the Captain?"))return;await api("/api/restart",{});toast("Restarting...")};
 async function loadLog(){if(!$("#logs").classList.contains("on"))return;const t=await api("/api/logs");const e=$("#log");const atEnd=e.scrollTop+e.clientHeight>=e.scrollHeight-20;e.textContent=t;if(atEnd)e.scrollTop=e.scrollHeight;setTimeout(loadLog,2000)}
 load();setInterval(()=>api("/api/state").then(s=>{S.state=s.state;$("#status").innerHTML=`v${s.version}<br>${s.state}`}).catch(()=>{}),5000);
 </script></body></html>)HTML";
@@ -387,7 +394,7 @@ void registerWebApi() {
     }
     p.clear();
     p["id"] = id;
-    p["name"] = (in["name"] | "Billy");
+    p["name"] = (in["name"] | "Captain Catfish");
     String ty = in["type"] | "fish";
     p["type"] = (ty == "assistant" || ty == "pilot") ? ty : String("fish");
     p["voice"] = (in["voice"] | "Algenib");
@@ -504,7 +511,7 @@ void registerWebApi() {
     PDoc backup; backup.set(personasDoc);            // keep the old one if the copy fails
     if (!personasDoc.set(in["personas"]) || personasDoc.overflowed()) {
       personasDoc.set(backup);
-      web.send(500, "text/plain", "Billy ran out of memory restoring - nothing changed"); return;
+      web.send(500, "text/plain", "The Captain ran out of memory restoring - nothing changed"); return;
     }
     if (in["memory"]["facts"].is<JsonArray>()) memoryDoc.set(in["memory"]);
     SAVE_OR_FAIL(); saveMemory();

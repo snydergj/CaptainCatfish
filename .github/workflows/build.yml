@@ -1,4 +1,4 @@
-# Builds the SassyBass firmware in the cloud.
+# Builds the Captain Catfish firmware in the cloud (fork of SassyBass).
 #  - Every push to main that touches firmware/: compile check only.
 #  - Pushing a tag like v1.0.0: compile, then publish the binaries to docs/
 #    (GitHub Pages). The web installer and every fish's auto-update pick it up.
@@ -28,7 +28,7 @@ env:
   ESP32_CORE: "3.3.12"
   FQBN: "esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=esp_sr_16,PSRAM=opi,CDCOnBoot=cdc"
   SKETCH: firmware/SassyBass
-  PAGES_URL: https://snydergj.github.io/SassyBass
+  PAGES_URL: https://snydergj.github.io/CaptainCatfish
 
 jobs:
   build:
@@ -125,7 +125,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SassyBass-${{ env.VERSION }}
+          name: CaptainCatfish-${{ env.VERSION }}
           path: out/
 
       - name: Publish to GitHub Pages folder
@@ -149,7 +149,7 @@ jobs:
           m = json.load(open(p))
           m["version"] = os.environ["VERSION"]
           json.dump(m, open(p, "w"), indent=2)
-          m["name"] = "SassyBass Cam"
+          m["name"] = "Captain Catfish Camera edition"
           for part in m["builds"][0]["parts"]:
               if part["path"].endswith("SassyBass.ino.bin"):
                   part["path"] = "firmware/SassyBass-cam.ino.bin"

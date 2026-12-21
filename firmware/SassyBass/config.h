@@ -11,13 +11,13 @@
 // Local builds report "dev" and never auto-update (so your test builds stick).
 #include "fw_version.h"
 #ifdef SASSY_CAMERA                       // camera build follows its own update channel
-#define UPDATE_URL      "https://snydergj.github.io/SassyBass/version-cam.json"
+#define UPDATE_URL      "https://snydergj.github.io/CaptainCatfish/version-cam.json"
 #define FW_VARIANT      "cam"
 #else
-#define UPDATE_URL      "https://snydergj.github.io/SassyBass/version.json"
+#define UPDATE_URL      "https://snydergj.github.io/CaptainCatfish/version.json"
 #define FW_VARIANT      ""
 #endif
-#define MODELS_URL      "https://snydergj.github.io/SassyBass/models/"
+#define MODELS_URL      "https://snydergj.github.io/CaptainCatfish/models/"
 #define UPDATE_EVERY_MS (24UL * 60 * 60 * 1000)   // also re-check once a day while idle
 
 // ---------- Gemini ----------
@@ -102,5 +102,5 @@
 #define REPLY_STALL_MS 8000      // Gemini silent this long mid-reply -> reconnect
 #define CONVO_IDLE_MS       45000    // end the chat if nobody says anything for this long
 #define END_GRACE_MS         8000    // after "goodbye", wait at most this long for Billy's farewell
-#define SETUP_AP_SSID   "BillyBass-Setup"
-#define SETUP_AP_PASS   "billybass"  // 8+ chars required by WPA2
+#define SETUP_AP_SSID   "CaptainCatfish-Setup"
+#define SETUP_AP_PASS   "catfish1"  // 8+ chars required by WPA2

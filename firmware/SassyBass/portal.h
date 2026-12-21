@@ -56,19 +56,20 @@ static String htmlEscape(const String &s) {
 }
 
 static const char PAGE_HEAD[] PROGMEM = R"HTML(<!DOCTYPE html><html><head>
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>SassyBass Setup</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Captain Catfish Setup</title>
 <style>
-body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:auto;padding:18px;background:#0f2a1d;color:#eef}
-h1{margin:4px 0 2px;font-size:1.7em}.sub{opacity:.75;margin-bottom:16px}
-label{display:block;margin:14px 0 5px}
-input{width:100%;box-sizing:border-box;padding:11px;border-radius:8px;border:1px solid #577;background:#163;color:#fff;font-size:1.05em}
-button{width:100%;padding:13px;border:0;border-radius:9px;background:#3c6;color:#032;font-weight:700;font-size:1.05em;margin-top:18px}
-.owner{margin-top:18px;padding:10px 12px;border:1px dashed #6a8;border-radius:9px}
-.hint{font-size:.8em;opacity:.7;margin-top:4px}
-.tests{margin-top:28px;opacity:.85;font-size:.9em}.tests button{width:auto;padding:8px 12px;background:#355;color:#dfe;margin:6px 4px 0 0;font-size:.9em}
-.ver{margin-top:22px;font-size:.75em;opacity:.5}
-</style></head><body><h1>&#x1F41F; Hi, I'm Billy!</h1>
-<div class="sub">Pick your Wi-Fi so I can start talking.</div>
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:auto;padding:18px;color:#e6edf6;
+ background:#070d16 radial-gradient(ellipse at 50% -20%,#16304f 0%,#070d16 60%) fixed}
+h1{margin:4px 0 2px;font-size:1.55em;letter-spacing:.02em}.sub{color:#8fa6c2;margin-bottom:16px}
+label{display:block;margin:14px 0 5px;font:600 .72em ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#f5b83d}
+input{width:100%;box-sizing:border-box;padding:11px;border-radius:6px;border:1px solid #2a3f5c;background:#0b1626;color:#fff;font-size:1.05em}
+button{width:100%;padding:13px;border:0;border-radius:6px;background:#f5b83d;color:#1a1200;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:1em;margin-top:18px}
+.owner{margin-top:18px;padding:10px 12px;border:1px dashed #3a5679;border-radius:6px}
+.hint{font-size:.8em;color:#8fa6c2;margin-top:4px}
+.tests{margin-top:28px;color:#8fa6c2;font-size:.9em}.tests button{width:auto;padding:8px 12px;background:#16263c;color:#cfe0f5;margin:6px 4px 0 0;font-size:.8em}
+.ver{margin-top:22px;font:.72em ui-monospace,Menlo,monospace;color:#5d7493;letter-spacing:.1em}
+</style></head><body><h1>&#x2708;&#xFE0F; Captain Catfish, reporting for duty</h1>
+<div class="sub">Pre-flight checklist: pick your Wi-Fi so I can start talking. And no firecrackers.</div>
 )HTML";
 
 void handleRoot() {
@@ -90,7 +91,7 @@ void handleRoot() {
        "<button onclick=\"fetch('/test?m=mouth')\">Mouth</button>"
        "<button onclick=\"fetch('/test?m=head')\">Head</button>"
        "<button onclick=\"fetch('/test?m=tail')\">Tail</button></div>"
-       "<div class='ver'>SassyBass firmware " FW_VERSION "</div>"
+       "<div class='ver'>Captain Catfish firmware " FW_VERSION "</div>"
        "</body></html>";
   web.send(200, "text/html", p);
 }

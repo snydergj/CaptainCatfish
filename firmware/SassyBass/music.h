@@ -305,7 +305,7 @@ void musicRegisterWeb(WebServer &web) {
         String name = cleanName(up.filename);
         if (!sdOk) upErr = "no SD card";
         else if (!isMp3(name)) upErr = "only .mp3 files";
-        else if (billyChatting()) upErr = "Billy is chatting - upload when he's done";
+        else if (billyChatting()) upErr = "The Captain is chatting - upload when he's done";
         if (upErr.length()) return;
         if (!upBuf) upBuf = (uint8_t *)heap_caps_malloc(32768, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
         upLen = 0;
@@ -344,7 +344,7 @@ void musicRegisterWeb(WebServer &web) {
   });
   web.on("/api/music/play", HTTP_POST, [&web] {
     PDoc in; deserializeJson(in, web.arg("plain"));
-    if (billyChatting()) { web.send(409, "text/plain", "Billy is chatting - ask him to play it, or try after"); return; }
+    if (billyChatting()) { web.send(409, "text/plain", "The Captain is chatting - ask him to play it, or try after"); return; }
     String f = cleanName(in["f"] | "");
     if (f.isEmpty()) f = songFind("");
     songRequest(f);
@@ -362,12 +362,12 @@ void musicRegisterWeb(WebServer &web) {
 
 // Gemini tools (only declared when an SD card with songs is present)
 static const char MUSIC_TOOL_DECLS[] PROGMEM = R"JSON(
-  {"name":"list_songs","description":"List the songs Billy can play (MP3s on his SD card). Call when asked what songs he knows or can sing."},
-  {"name":"play_song","description":"Sing/play a song from Billy's SD card. Call when asked to sing or play music. Leave name empty for a random song. Say a short intro; the song starts as soon as you stop talking and ends the conversation.","parameters":{"type":"OBJECT","properties":{"name":{"type":"STRING","description":"Song title, or part of it"}}}},)JSON";
+  {"name":"list_songs","description":"List the songs the Captain can play (MP3s on his SD card). Call when asked what songs he knows or can sing."},
+  {"name":"play_song","description":"Sing/play a song from the Captain's SD card. Call when asked to sing or play music. Leave name empty for a random song. Say a short intro; the song starts as soon as you stop talking and ends the conversation.","parameters":{"type":"OBJECT","properties":{"name":{"type":"STRING","description":"Song title, or part of it"}}}},)JSON";
 
 String musicListForAi() {
   std::vector<String> all; songList(all);
-  if (all.empty()) return "there are no songs on the SD card yet - tell them to upload MP3s on Billy's web page";
+  if (all.empty()) return "there are no songs on the SD card yet - tell them to upload MP3s on the Captain's web page";
   String s = "songs available: ";
   for (size_t i = 0; i < all.size() && i < 40; i++) { if (i) s += "; "; s += songTitle(all[i]); }
   return s;
@@ -436,14 +436,14 @@ void welcomeRegisterWeb(WebServer &web) {
     String script = in["script"] | ""; script.trim();
     if (!sdOk) { web.send(400, "text/plain", "needs an SD card"); return; }
     if (script.length() < 5) { web.send(400, "text/plain", "write the message first"); return; }
-    if (billyChatting() || songPlaying) { web.send(409, "text/plain", "Billy is busy - try again in a moment"); return; }
+    if (billyChatting() || songPlaying) { web.send(409, "text/plain", "The Captain is busy - try again in a moment"); return; }
     personasDoc["welcome"]["script"] = script;
     savePersonas();
     welcomeScriptPending = script;
     web.send(200, "text/plain", "ok");
   });
   web.on("/api/welcome/play", HTTP_POST, [&web] {
-    if (billyChatting()) { web.send(409, "text/plain", "Billy is chatting"); return; }
+    if (billyChatting()) { web.send(409, "text/plain", "The Captain is chatting"); return; }
     if (!sdOk || !SD_MMC.exists(WELCOME_WAV)) { web.send(400, "text/plain", "no welcome message recorded yet"); return; }
     songRequest(WELCOME_WAV);
     web.send(200, "text/plain", "ok");

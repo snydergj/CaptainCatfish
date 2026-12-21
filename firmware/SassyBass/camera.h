@@ -496,7 +496,7 @@ void camLoadModelsGuarded() {
   bool crashed = prefs.getBool("camtry", false) && esp_reset_reason() == ESP_RST_PANIC;
   if (crashed) {
     camSafeMode = true;
-    camStatus = "camera models crashed Billy last boot - detection is off. Turn off some classes (or save any camera setting) to try again.";
+    camStatus = "camera models crashed the Captain last boot - detection is off. Turn off some classes (or save any camera setting) to try again.";
     Log.println("!! camera models crashed last boot - not loading them (save a camera setting to retry)");
   }
   prefs.putBool("camtry", true);
@@ -595,7 +595,7 @@ static void camDetectTask(void *) {
     if (trig && armed && now > armedAfter && hits >= 2 && camDetectAllowed && !camTrigger) {
       camTrigger = best;   // labels are string literals, safe to hand over
       armed = false; hits = 0;
-      Log.printf("[cam] spotted a %s (%.0f%%) - waking Billy\n", best, bestScore * 100);
+      Log.printf("[cam] spotted a %s (%.0f%%) - waking the Captain\n", best, bestScore * 100);
     }
     vTaskDelay(pdMS_TO_TICKS(30));
   }
@@ -712,7 +712,7 @@ void camStateJson(JsonObject o) {
 
 // Enroll the biggest face in view as `name`. Runs in loop() context (web handler).
 String camEnroll(const String &name, const String &notes) {
-  if (billyChatting()) return "Billy is chatting - try again when he's done";
+  if (billyChatting()) return "The Captain is chatting - try again when he's done";
   wakeStop(); camPauseAndWait();
   camEnrolling = true;
   if (camModelsMissing()) camDownloadModels();
@@ -734,7 +734,7 @@ String camEnroll(const String &name, const String &notes) {
     else {
       dl::image::img_t img = {frame, (uint16_t)w, (uint16_t)h, dl::image::DL_IMAGE_PIX_TYPE_RGB565BE};
       auto &faces = camModels[FACE_IDX].det->run(img);
-      if (faces.empty()) result = "no face found - look straight at Billy in good light, 2-4 feet away";
+      if (faces.empty()) result = "no face found - look straight at the Captain in good light, 2-4 feet away";
       else {
         auto big = std::max_element(faces.begin(), faces.end(),
           [](const dl::detect::result_t &a, const dl::detect::result_t &b) { return a.box_area() < b.box_area(); });
@@ -786,7 +786,7 @@ void camRegisterWeb(WebServer &web) {
     camLastViewer = millis();
     if (!camDetectAllowed) {     // chatting: don't let JPEG encoding + Wi-Fi sends starve the Gemini connection
       web.sendHeader("Retry-After", "2");
-      web.send(503, "text/plain", "paused while Billy is chatting");
+      web.send(503, "text/plain", "paused while the Captain is chatting");
       return;
     }
     uint8_t *jpg = nullptr; size_t len = 0;
@@ -817,7 +817,7 @@ void camRegisterWeb(WebServer &web) {
         for (auto &m : camModels) if (v == m.id) a.add(m.id);
     }
     c["score"] = constrain((int)(c["score"] | 60), 20, 95);
-    if (!savePersonas()) { web.send(507, "text/plain", "Couldn't save: Billy's storage is full"); return; }
+    if (!savePersonas()) { web.send(507, "text/plain", "Couldn't save: the Captain's storage is full"); return; }
     camSafeMode = false;
     camStatus = "";
     camApplySettings();

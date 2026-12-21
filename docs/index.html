@@ -3,89 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SassyBass Installer</title>
+<title>Captain Catfish · Pre-Flight</title>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
-  :root { --bg:#0e2419; --card:#143223; --ink:#eaf5ee; --muted:#9fc2ad; --accent:#45d17a; --warn:#f2c14e; }
+  :root { --bg:#070d16; --panel:#0e1a2b; --line:#22364f; --ink:#e6edf6; --muted:#8fa6c2; --amber:#f5b83d; --hud:#5ef0c6; --red:#ff6b5a; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
-  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { font-size: 2.3em; margin: 0 0 4px; }
-  .tag { color: var(--muted); margin: 0 0 28px; font-size: 1.1em; }
-  .card { background: var(--card); border-radius: 14px; padding: 22px 22px 18px; margin: 18px 0; }
-  h2 { margin: 0 0 10px; font-size: 1.25em; }
-  ol { padding-left: 1.3em; margin: 0; } li { margin: 6px 0; }
-  .install { text-align: center; padding: 28px 22px; }
+  body { margin:0; color:var(--ink); line-height:1.55;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg) radial-gradient(ellipse at 50% -25%, #1b3a60 0%, var(--bg) 58%) fixed; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* header: artificial-horizon badge */
+  header { display:flex; align-items:center; gap:18px; margin-bottom:8px; }
+  .ah { width:74px; height:74px; border-radius:50%; flex:0 0 auto; position:relative; overflow:hidden;
+    border:3px solid #2d4669; box-shadow: 0 0 0 2px #0a1322, 0 0 24px #1d3c64aa;
+    background: linear-gradient(172deg, #2b74c9 0 50%, #7a4a22 50% 100%); }
+  .ah::before { content:""; position:absolute; left:18%; right:18%; top:50%; height:3px; margin-top:-1px; background:var(--amber); border-radius:2px; }
+  .ah::after { content:""; position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px; border-radius:50%; background:var(--amber); }
+  h1 { margin:0; font-size:2.1em; letter-spacing:.06em; text-transform:uppercase; line-height:1.1; }
+  .callsign { color:var(--hud); font-size:.8em; letter-spacing:.32em; }
+  .tag { color:var(--muted); margin:14px 0 26px; font-size:1.05em; }
+
+  .card { background: linear-gradient(180deg,#101e31,#0c1727); border:1px solid var(--line); border-radius:10px;
+    padding:20px 22px 16px; margin:16px 0; position:relative; }
+  .card::before { content:""; position:absolute; left:14px; right:14px; top:0; height:1px; background:linear-gradient(90deg,transparent,#3d5f88,transparent); }
+  h2 { margin:0 0 12px; font: 700 .85em ui-monospace, Menlo, Consolas, monospace; letter-spacing:.18em; text-transform:uppercase; color:var(--amber); }
+  ol { padding-left:1.4em; margin:0; } li { margin:7px 0; }
+  li::marker { color:var(--amber); font-family: ui-monospace, Menlo, monospace; }
+
+  .install { text-align:center; padding:28px 22px 22px; }
   esp-web-install-button button[slot="activate"] {
-    background: var(--accent); color: #062b14; border: 0; border-radius: 10px;
-    padding: 14px 28px; font-size: 1.15em; font-weight: 700; cursor: pointer;
-  }
-  .ver { color: var(--muted); font-size: .9em; margin-top: 12px; }
-  .warn { border-left: 4px solid var(--warn); }
-  code { background: #0b1c13; padding: 1px 6px; border-radius: 5px; }
-  .small { color: var(--muted); font-size: .9em; }
-  a { color: var(--accent); }
+    background:var(--amber); color:#1a1200; border:0; border-radius:8px; padding:15px 30px;
+    font: 800 1em -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing:.1em; text-transform:uppercase; cursor:pointer;
+    box-shadow: 0 6px 20px #f5b83d33; }
+  .cam esp-web-install-button button[slot="activate"] { background:#16263c; color:var(--hud); box-shadow:none; border:1px solid #2d4669; }
+  .ver { color:var(--muted); font-size:.85em; margin-top:12px; }
+  .warn { border-color:#5b2a2a; } .warn h2 { color:var(--red); }
+  code { background:#081322; border:1px solid var(--line); padding:1px 7px; border-radius:5px; color:var(--hud); }
+  .small { color:var(--muted); font-size:.9em; }
+  a { color:var(--hud); }
+  .runway { height:10px; margin:30px 0 10px; background:repeating-linear-gradient(90deg,#f5b83d55 0 26px,transparent 26px 46px); border-radius:2px; opacity:.6; }
 </style>
 </head>
 <body>
 <main>
-  <h1>&#x1F41F; SassyBass</h1>
-  <p class="tag">Install or update your talking fish, right from the browser.</p>
+  <header>
+    <div class="ah" aria-hidden="true"></div>
+    <div>
+      <h1>Captain Catfish</h1>
+      <div class="callsign mono">PRE-FLIGHT &middot; FIRMWARE INSTALLER</div>
+    </div>
+  </header>
+  <p class="tag">Install or update your talking catfish right from the browser. Survivor of the Great Aquarium Explosion. Still bitter about it.</p>
 
   <div class="card install">
+    <h2>Cleared for install</h2>
     <esp-web-install-button manifest="manifest.json">
-      <button slot="activate">Install / Update SassyBass</button>
+      <button slot="activate">Install / Update Captain Catfish</button>
       <span slot="unsupported">This browser can't talk to USB devices. Use Chrome or Edge on a computer.</span>
       <span slot="not-allowed">The page must be opened over https.</span>
     </esp-web-install-button>
-    <div class="ver" id="ver">Loading version…</div>
+    <div class="ver mono" id="ver">Loading version…</div>
   </div>
 
-  <div class="card install">
-    <h2>&#x1F4F7; SassyBass Cam</h2>
-    <p class="small">For a board with a camera plugged into the camera slot (OV2640 / OV5640). Billy wakes up when he sees a person, dog or cat, has a live view on his settings page, and can answer "what do you see?".</p>
+  <div class="card install cam">
+    <h2>&#x1F4F7; Camera edition</h2>
+    <p class="small">Only for a board with a camera in its camera slot (OV2640 / OV5640). The Captain wakes up when he spots a person, dog or cat, shows a live view on his settings page, recognises faces, and can answer "what do you see?".</p>
     <esp-web-install-button manifest="manifest-cam.json">
-      <button slot="activate">Install / Update SassyBass Cam</button>
+      <button slot="activate">Install Camera edition</button>
       <span slot="unsupported">This browser can't talk to USB devices. Use Chrome or Edge on a computer.</span>
       <span slot="not-allowed">The page must be opened over https.</span>
     </esp-web-install-button>
-    <p class="small">Each version updates itself over Wi-Fi on its own channel, so a Cam fish stays a Cam fish. Switch versions by installing the other one here (leave Erase unchecked).</p>
   </div>
 
   <div class="card">
-    <h2>How to install</h2>
+    <h2>Install checklist</h2>
     <ol>
-      <li>Plug Billy into your computer with a USB-C <b>data</b> cable. Charge-only cables won't work.</li>
-      <li>Click <b>Install / Update SassyBass</b> and choose the port that appears, usually "USB JTAG/serial debug unit".</li>
-      <li>If no port shows up, hold the board's <b>BOOT</b> button, tap <b>RESET</b>, release BOOT, and try again.</li>
-      <li>Wait for it to finish (about a minute), then unplug and plug Billy back in.</li>
+      <li>Plug the Captain into your computer with a USB-C <b>data</b> cable. Charge-only cables won't work.</li>
+      <li>Click <b>Install / Update</b> and pick the port that appears, usually "USB JTAG/serial debug unit".</li>
+      <li>No port? Hold the board's <b>BOOT</b> button, tap <b>RESET</b>, let go of BOOT, and try again.</li>
+      <li>Wait about a minute until it finishes, then unplug him and plug him back in.</li>
     </ol>
   </div>
 
   <div class="card warn">
-    <h2>Updating a fish that already works?</h2>
-    <p>When it asks <b>"Erase device?"</b>, leave it <b>unchecked</b>. Erasing wipes the saved Wi-Fi and AI key.</p>
-    <p class="small">You usually don't need this page for updates. Billy checks for new firmware over Wi-Fi every time he starts.</p>
+    <h2>Already flying? Don't erase</h2>
+    <p>When it asks <b>"Erase device?"</b>, leave it <b>unchecked</b>. Erasing wipes his Wi-Fi, AI key, personas and memories.</p>
+    <p class="small">You rarely need this page for updates: the Captain checks for new firmware over Wi-Fi every time he starts.</p>
   </div>
 
   <div class="card">
-    <h2>First-time setup</h2>
+    <h2>First flight</h2>
     <ol>
-      <li>Billy's light turns purple. On your phone, join the Wi-Fi network <code>BillyBass-Setup</code> (password <code>billybass</code>).</li>
-      <li>The setup page opens. If it doesn't, go to <code>http://192.168.4.1</code>. Pick your home Wi-Fi and enter its password.</li>
-      <li>Say <b>"Hi E-S-P"</b>, chat away, and say <b>"goodbye"</b> when you're done.</li>
+      <li>His light turns purple. On your phone, join the Wi-Fi network <code>CaptainCatfish-Setup</code> (password <code>catfish1</code>).</li>
+      <li>The setup page opens by itself. If it doesn't, go to <code>http://192.168.4.1</code>. Pick your home Wi-Fi and enter its password.</li>
+      <li>Say <b>"Hi E-S-P"</b>, talk to him, and say <b>"goodbye"</b> when you're done. You can also press his red button.</li>
+      <li>His flight deck (settings) lives at <code>http://catfish.local</code> on your home Wi-Fi: personas, voices, songs, wake word, weather and more.</li>
     </ol>
   </div>
 
-  <p class="small">Works in Chrome, Edge, and Firefox on a computer, and in Chrome on Android. iPhone and iPad aren't supported.
-     Source: <a href="https://github.com/snydergj/SassyBass">github.com/snydergj/SassyBass</a></p>
+  <div class="runway" aria-hidden="true"></div>
+  <p class="small">Works in Chrome, Edge and Firefox on a computer, and Chrome on Android. iPhone and iPad aren't supported.
+     Source: <a href="https://github.com/snydergj/CaptainCatfish">github.com/snydergj/CaptainCatfish</a> &middot; a fork of SassyBass.</p>
 </main>
 <script>
   fetch("version.json", { cache: "no-store" })
     .then(r => r.json())
     .then(v => {
       document.getElementById("ver").textContent =
-        v.version && v.version !== "0.0.0" ? "Latest firmware: v" + v.version : "No firmware published yet.";
+        v.version && v.version !== "0.0.0" ? "LATEST FIRMWARE: v" + v.version : "No firmware published yet.";
     })
     .catch(() => document.getElementById("ver").textContent = "");
 </script>
