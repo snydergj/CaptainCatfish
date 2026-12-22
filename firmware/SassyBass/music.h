@@ -229,7 +229,7 @@ bool songStartPath(const String &path, const String &label) {
   songDecoding = true;
   songPlaying = true;
   replyComplete = true;
-  xTaskCreatePinnedToCore(songTask, "song", 8192, new String(path), 3, NULL, 0);
+  xTaskCreatePinnedToCore(songTask, "song", 8192, new String(path), 4, NULL, 1);   // core 1: core 0 runs the wake word
   return true;
 }
 
@@ -243,7 +243,7 @@ bool songStart(const String &file) {
   songPlaying = true;
   replyComplete = true;                 // playback path: no jitter-buffer wait
   Log.printf("[song] playing %s\n", file.c_str());
-  xTaskCreatePinnedToCore(songTask, "song", 8192, new String(path), 3, NULL, 0);
+  xTaskCreatePinnedToCore(songTask, "song", 8192, new String(path), 4, NULL, 1);   // core 1: core 0 runs the wake word
   return true;
 }
 
@@ -363,7 +363,7 @@ void musicRegisterWeb(WebServer &web) {
 // Gemini tools (only declared when an SD card with songs is present)
 static const char MUSIC_TOOL_DECLS[] PROGMEM = R"JSON(
   {"name":"list_songs","description":"List the songs the Captain can play (MP3s on his SD card). Call when asked what songs he knows or can sing."},
-  {"name":"play_song","description":"Sing/play a song from the Captain's SD card. Call when asked to sing or play music. Leave name empty for a random song. Say a short intro; the song starts as soon as you stop talking and ends the conversation.","parameters":{"type":"OBJECT","properties":{"name":{"type":"STRING","description":"Song title, or part of it"}}}},)JSON";
+  {"name":"play_song","description":"Sing/play a song from the Captain's SD card. Call when asked to sing or play music. Leave name empty for a random song. Say ONE short intro sentence and then stop talking; the song starts right after and ends the conversation. They can say the wake word or press the button to stop it.","parameters":{"type":"OBJECT","properties":{"name":{"type":"STRING","description":"Song title, or part of it"}}}},)JSON";
 
 String musicListForAi() {
   std::vector<String> all; songList(all);

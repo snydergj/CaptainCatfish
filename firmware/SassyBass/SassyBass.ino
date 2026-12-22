@@ -524,6 +524,7 @@ String runTool(const String &name, const char *callJson) {
              ". Ask which one they want, or pick the closest one and call play_song again with its exact title.";
     }
     songPending = file;
+    Log.printf("[song] queued %s by voice\n", file.c_str());
     requestEnd();
     return "Queued '" + songTitle(file) + "'. It starts the moment you finish talking, so give it a one-sentence intro now.";
   }
@@ -883,6 +884,26 @@ void endChat() {
 }
 
 // ---------------------------------------------------------------- buttons
+// Holding the red button for 5 s restarts the fish. Runs in its own task, so it
+// still works if the main loop is stuck. Waits for release so the restart doesn't
+// land in Wi-Fi setup mode (button held at power-up = setup).
+void buttonWatchTask(void *) {
+  uint32_t heldSince = 0;
+  for (;;) {
+    bool down = digitalRead(TALK_BTN_PIN) == LOW;
+    uint32_t now = millis();
+    if (!down) heldSince = 0;
+    else if (!heldSince) heldSince = now;
+    else if (now - heldSince > 5000) {
+      Log.println("[button] held 5 s - restarting when released");
+      while (digitalRead(TALK_BTN_PIN) == LOW) { setLed(60, 0, 0); delay(150); setLed(0, 0, 0); delay(150); }
+      delay(200);
+      esp_restart();
+    }
+    delay(50);
+  }
+}
+
 bool talkPressed() {
   return digitalRead(TALK_BTN_PIN) == LOW || digitalRead(BOOT_BTN_PIN) == LOW || exioKeyDown(EXIO_KEY2);
 }
@@ -961,16 +982,16 @@ bool songService(uint32_t now, bool click) {
   if (!songPlaying && songPending.length()) {
     String f = songPending; songPending = "";
     if (f.startsWith("/")) {               // a full path (the welcome message), not a song name
-      wakeStop();
       if (!songStartPath(f, "welcome message")) { listenForWake(); return false; }
       mouthEnabled = true; headOut();
       return true;
     }
-    wakeStop();
+    // The wake word keeps listening during the song: saying it (or pressing the button) stops the song.
 #ifdef SASSY_CAMERA
     camSetDetecting(false);
 #endif
     if (!songStart(f)) { listenForWake(); return false; }
+    if (wakeRunning) Log.printf("[song] say \"%s\" or press the button to stop it\n", activeWakeName().c_str());
     setLed(30, 0, 40);
     mouthEnabled = flap;
     if (dance) headOut();
@@ -978,7 +999,11 @@ bool songService(uint32_t now, bool click) {
     return true;
   }
   if (!songPlaying) return false;
-  if (click || wakeHeard) { wakeHeard = false; Log.println("[song] stopped"); songStop(); }
+  if (click || wakeHeard) {
+    if (wakeHeard) setLed(0, 30, 0);
+    Log.printf("[song] stopped by %s\n", wakeHeard ? "the wake word" : "the button");
+    wakeHeard = false; songStop();
+  }
   // body: head out while singing, tail on the beat, the odd head bob
   mouthEnabled = flap;
   if (songBeatAt != lastBeatSeen) {
@@ -1054,6 +1079,7 @@ void setup() {
   playBuf = xStreamBufferCreateStatic(playSize, 1, (uint8_t *)ps_malloc(playSize + 1), &playSB);
 
   xTaskCreatePinnedToCore(audioTask, "audio", 6144, NULL, 10, NULL, 1);   // speaker: highest
+  xTaskCreatePinnedToCore(buttonWatchTask, "btnWatch", 2560, NULL, 5, NULL, 1);
   xTaskCreatePinnedToCore(micTask, "mic", 4096, NULL, 9, NULL, 1);
   ws.onMessage(onWsMessage);
 
@@ -1400,7 +1426,12 @@ void loop() {
     // turn - that's what made him say goodbye twice), or Gemini says the turn is over.
     bool spokeSince = lastBillyAudio > endRequestedAt + 200;
     bool farewellDone = !billyTalking && (turnDone || (spokeSince && now - lastBillyAudio > 900));
-    if (farewellDone || now - endRequestedAt > END_GRACE_MS) { endChat(); return; }
+    // A queued song shouldn't wait out the full grace period if the intro never comes.
+    uint32_t grace = songPending.length() ? 5000 : END_GRACE_MS;
+    if (farewellDone || now - endRequestedAt > grace) {
+      if (songPending.length()) Log.printf("[song] chat over - starting %s\n", songPending.c_str());
+      endChat(); return;
+    }
   }
   if (click) { requestEnd(); endRequestedAt = now - END_GRACE_MS; }   // button = end right away
   if (!billyTalking && now - lastHeard > CONVO_IDLE_MS && now - lastBillyAudio > CONVO_IDLE_MS) {
