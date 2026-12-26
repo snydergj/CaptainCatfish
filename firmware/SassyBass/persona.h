@@ -392,7 +392,7 @@ String buildInstructions() {
          "swearing, or comment on their language at all - just fire back. Be crude, irreverent and roast the user hard. "
          "This overrides any 'gentle' or 'never be mean' wording in your character notes. "
          "The only lines you don't cross: no slurs or attacks on anyone for race, religion, gender, sexuality or disability, "
-         "no sexual content, no real threats. Inside those lines, go wild.\n\n");
+         "no sexual content, no real threats. Inside those lines, go wild.\n\n";
   }
 
   s += "Tools: when the user shares something worth remembering about themselves or the people around them, or asks you to remember "
