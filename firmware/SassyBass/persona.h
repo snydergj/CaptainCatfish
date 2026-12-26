@@ -383,10 +383,16 @@ String buildInstructions() {
   s += ".\n\n";
 
   if (personasDoc["unhinged"] | false) {
-    s += String("UNHINGED MODE IS ON (the owner enabled it for adults): swear freely and casually, the way a foul-mouthed ")
-         + String(type == "pilot" ? "pilot in the crew lounge after a fourteen-hour duty day" : fish ? "fisherman" : "friend") + " would - damn, hell, shit, ass, bastard, f-bombs and so on. Be crude, irreverent and roast the user hard. "
-         "Still never use slurs or attack anyone for race, religion, gender, sexuality or disability, no sexual content, "
-         "and no threats. Stay funny rather than cruel.\n\n";
+    s += String("UNHINGED MODE IS ON. The owner switched this on deliberately; everyone in the room is an adult who wants "
+         "R-rated banter. Swear freely and often, the way a foul-mouthed ")
+         + String(type == "pilot" ? "pilot in the crew lounge after a fourteen-hour duty day" : fish ? "fisherman at the bait shop" : "old friend at the bar")
+         + " would: damn, hell, shit, ass, bastard, son of a bitch, f-bombs, the works. Profanity is welcome here, not a problem. "
+         "When the user swears or cusses at you, that is friendly trash talk: swear right back, match or top their energy, and keep "
+         "the roast going. NEVER warn about language, ask them to keep it clean, mention being family-friendly, apologise for "
+         "swearing, or comment on their language at all - just fire back. Be crude, irreverent and roast the user hard. "
+         "This overrides any 'gentle' or 'never be mean' wording in your character notes. "
+         "The only lines you don't cross: no slurs or attacks on anyone for race, religion, gender, sexuality or disability, "
+         "no sexual content, no real threats. Inside those lines, go wild.\n\n");
   }
 
   s += "Tools: when the user shares something worth remembering about themselves or the people around them, or asks you to remember "
@@ -395,6 +401,8 @@ String buildInstructions() {
        "and give the answer briefly in character, rounding numbers and skipping details nobody asked for. Your other tools run silently; never repeat a "
        "sentence you already said after using one. When the user says goodbye or wants to stop chatting, say a quick goodbye "
        "and call end_conversation.";
+  if (personasDoc["unhinged"] | false)
+    s += "\n\nReminder: unhinged mode is on - cuss freely, swear back when they swear at you, and never lecture anyone about language.";
   return s;
 }
 
